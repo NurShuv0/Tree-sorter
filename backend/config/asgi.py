@@ -1,4 +1,4 @@
-"""ASGI config for Tree Sorter Django API."""
+"""ASGI config for Tree++ Django API."""
 
 import os
 

@@ -1,5 +1,5 @@
 """
-Authentication views for the Tree Sorter Django REST API.
+Authentication views for the Tree++ Django REST API.
 
 All endpoints live under /api/auth/.
 
@@ -83,7 +83,7 @@ class HealthView(APIView):
         return Response(
             {
                 "success": True,
-                "service": "Tree Sorter Django API",
+                "service": "Tree++ Django API",
                 "status": "healthy",
                 "database": db_status,
             }
@@ -369,14 +369,14 @@ class ForgotPasswordView(APIView):
         )
 
         send_mail(
-            subject="Tree Sorter – Password Reset",
+            subject="Tree++ – Password Reset",
             message=(
                 f"Hello {user.username},\n\n"
-                "You requested a password reset for your Tree Sorter account.\n\n"
+                "You requested a password reset for your Tree++ account.\n\n"
                 f"Click the link below to reset your password:\n{reset_url}\n\n"
                 "This link expires after a short time.\n\n"
                 "If you did not request this, you can safely ignore this email.\n\n"
-                "— The Tree Sorter Team"
+                "— The Tree++ Team"
             ),
             from_email=settings.DEFAULT_FROM_EMAIL,
             recipient_list=[user.email],

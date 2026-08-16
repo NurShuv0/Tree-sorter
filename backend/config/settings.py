@@ -1,5 +1,5 @@
 """
-Django settings for Tree Sorter Django REST API.
+Django settings for Tree++ Django REST API.
 All secrets and environment-specific values are loaded from the .env file.
 """
 
@@ -87,8 +87,8 @@ WSGI_APPLICATION = "config.wsgi.application"
 DATABASES = {
     "default": {
         "ENGINE": os.getenv("DB_ENGINE", "django.db.backends.mysql"),
-        "NAME": os.getenv("DB_NAME", "tree_sorter"),
-        "USER": os.getenv("DB_USER", "tree_sorter_user"),
+        "NAME": os.getenv("DB_NAME", "tree_plus_plus"),
+        "USER": os.getenv("DB_USER", "tree_plus_plus_user"),
         "PASSWORD": os.getenv("DB_PASSWORD", ""),
         "HOST": os.getenv("DB_HOST", "127.0.0.1"),
         "PORT": os.getenv("DB_PORT", "3306"),
@@ -215,7 +215,7 @@ EMAIL_BACKEND = os.getenv(
     "EMAIL_BACKEND",
     "django.core.mail.backends.console.EmailBackend",
 )
-DEFAULT_FROM_EMAIL = os.getenv("DEFAULT_FROM_EMAIL", "noreply@treesorter.local")
+DEFAULT_FROM_EMAIL = os.getenv("DEFAULT_FROM_EMAIL", "noreply@treepp.local")
 
 # SMTP Configuration (used if EMAIL_BACKEND is set to smtp)
 EMAIL_HOST = os.getenv("EMAIL_HOST", "smtp.gmail.com")

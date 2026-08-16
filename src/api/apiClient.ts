@@ -1,5 +1,5 @@
 /**
- * Central API client for the Tree Sorter Django REST API.
+ * Central API client for the Tree++ Django REST API.
  *
  * Responsibilities:
  * - Attaches Authorization: Bearer <access-token> to authenticated requests.

@@ -1,4 +1,4 @@
-"""Root URL configuration for the Tree Sorter Django API."""
+"""Root URL configuration for the Tree++ Django API."""
 
 from django.contrib import admin
 from django.urls import include, path

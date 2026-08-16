@@ -31,7 +31,7 @@ export function AuthLayout({ children }: AuthLayoutProps) {
           <div className="flex size-11 items-center justify-center rounded-full bg-white/20 backdrop-blur-sm">
             <Leaf className="size-6 text-white" />
           </div>
-          <span className="text-2xl font-bold text-white tracking-tight">Tree Sorter</span>
+          <span className="text-2xl font-bold text-white tracking-tight">Tree++</span>
         </div>
 
         {/* Hero text */}
@@ -67,7 +67,7 @@ export function AuthLayout({ children }: AuthLayoutProps) {
 
         {/* Footer */}
         <p className="relative z-10 text-xs text-white/50">
-          © {new Date().getFullYear()} Tree Sorter. All rights reserved.
+          © {new Date().getFullYear()} Tree++. All rights reserved.
         </p>
       </div>
 
@@ -78,7 +78,7 @@ export function AuthLayout({ children }: AuthLayoutProps) {
           <div className="flex size-9 items-center justify-center rounded-full bg-primary">
             <Leaf className="size-5 text-primary-foreground" />
           </div>
-          <span className="text-xl font-bold text-foreground">Tree Sorter</span>
+          <span className="text-xl font-bold text-foreground">Tree++</span>
         </div>
 
         <div className="w-full max-w-md">{children}</div>

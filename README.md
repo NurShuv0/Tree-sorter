@@ -1,4 +1,4 @@
-# 🌳 Tree Sorter
+# 🌳 Tree++
 
 A full-stack intelligent plant management application featuring a **live AI chatbot**, **on-device plant disease scanner**, **real-time weather integration**, plant browsing, and a complete JWT-based user authentication system.
 
@@ -43,7 +43,7 @@ A full-stack intelligent plant management application featuring a **live AI chat
 
 ```powershell
 git clone https://github.com/NurShuv0/Tree-sorter.git
-cd Tree-sorter-main
+cd Tree-plus-plus
 npm install
 ```
 
@@ -80,7 +80,7 @@ mysql -u root -p
 Create the database:
 
 ```sql
-CREATE DATABASE tree_sorter
+CREATE DATABASE tree_plus_plus
   CHARACTER SET utf8mb4
   COLLATE utf8mb4_unicode_ci;
 ```
@@ -88,17 +88,17 @@ CREATE DATABASE tree_sorter
 Create a dedicated application user:
 
 ```sql
-CREATE USER 'tree_sorter_user'@'localhost'
+CREATE USER 'tree_plus_plus_user'@'localhost'
   IDENTIFIED BY 'your-secure-password-here';
 
-GRANT ALL PRIVILEGES ON tree_sorter.*
-  TO 'tree_sorter_user'@'localhost';
+GRANT ALL PRIVILEGES ON tree_plus_plus.*
+  TO 'tree_plus_plus_user'@'localhost';
 
-CREATE USER 'tree_sorter_user'@'127.0.0.1'
+CREATE USER 'tree_plus_plus_user'@'127.0.0.1'
   IDENTIFIED BY 'your-secure-password-here';
 
-GRANT ALL PRIVILEGES ON tree_sorter.*
-  TO 'tree_sorter_user'@'127.0.0.1';
+GRANT ALL PRIVILEGES ON tree_plus_plus.*
+  TO 'tree_plus_plus_user'@'127.0.0.1';
 
 FLUSH PRIVILEGES;
 ```
@@ -106,11 +106,11 @@ FLUSH PRIVILEGES;
 ### Permissions for running Django tests
 
 ```sql
-GRANT ALL PRIVILEGES ON `test_tree_sorter`.*
-  TO 'tree_sorter_user'@'localhost';
+GRANT ALL PRIVILEGES ON `test_tree_plus_plus`.*
+  TO 'tree_plus_plus_user'@'localhost';
 
-GRANT ALL PRIVILEGES ON `test_tree_sorter`.*
-  TO 'tree_sorter_user'@'127.0.0.1';
+GRANT ALL PRIVILEGES ON `test_tree_plus_plus`.*
+  TO 'tree_plus_plus_user'@'127.0.0.1';
 ```
 
 ---

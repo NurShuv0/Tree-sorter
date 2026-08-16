@@ -1,5 +1,5 @@
 /**
- * Local Tree Knowledge Context for Tree Sorter AI Assistant.
+ * Local Tree Knowledge Context for Tree++ AI Assistant.
  * This contains localized knowledge about tree care, symptoms, pests, diseases, and tropical contexts.
  * It is injected into the Gemini API prompt context to keep answers highly relevant and grounded.
  */

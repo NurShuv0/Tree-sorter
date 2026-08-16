@@ -141,7 +141,7 @@ export function LoginPage() {
 
         {/* Register link */}
         <p className="text-center text-sm text-muted-foreground">
-          New to Tree Sorter?{' '}
+          New to Tree++?{' '}
           <Link
             to="/register"
             className="font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded"

@@ -39,7 +39,7 @@ export function TreeAssistantPage() {
   // Load chat history from localStorage on initial render
   useEffect(() => {
     try {
-      const storedHistory = localStorage.getItem('tree_sorter_chat_history');
+      const storedHistory = localStorage.getItem('tree_plus_plus_chat_history');
       if (storedHistory) {
         setMessages(JSON.parse(storedHistory));
       }
@@ -67,7 +67,7 @@ export function TreeAssistantPage() {
   // Save history to localStorage helper
   const saveHistory = (updatedMessages: Message[]) => {
     try {
-      localStorage.setItem('tree_sorter_chat_history', JSON.stringify(updatedMessages));
+      localStorage.setItem('tree_plus_plus_chat_history', JSON.stringify(updatedMessages));
     } catch (err) {
       console.error('Error saving chat history to localStorage:', err);
     }
@@ -227,7 +227,7 @@ export function TreeAssistantPage() {
     const confirmed = window.confirm('Are you sure you want to clear this conversation? This will delete all history.');
     if (confirmed) {
       setMessages([]);
-      localStorage.removeItem('tree_sorter_chat_history');
+      localStorage.removeItem('tree_plus_plus_chat_history');
       setInput('');
       setIsThinking(false);
       toast.success('Conversation reset successfully.');
@@ -324,7 +324,7 @@ export function TreeAssistantPage() {
                   </div>
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
-                      <h2 className="font-semibold text-foreground">Tree Sorter AI Assistant</h2>
+                      <h2 className="font-semibold text-foreground">Tree++ AI Assistant</h2>
                       <Badge variant="secondary" className="gap-1 border border-primary/15 bg-primary/10 text-primary hover:bg-primary/10">
                         <span className="size-1.5 rounded-full bg-primary animate-pulse" aria-hidden="true" />
                         Online
@@ -389,7 +389,7 @@ export function TreeAssistantPage() {
               <div className="border-t bg-card/95 p-4 backdrop-blur sm:p-5 mt-auto">
                 <div className="rounded-xl border bg-background p-2 shadow-sm focus-within:ring-2 focus-within:ring-ring/40">
                   <Textarea
-                    aria-label="Ask Tree Sorter AI a gardening question"
+                    aria-label="Ask Tree++ AI a gardening question"
                     value={input}
                     onChange={(event) => setInput(event.target.value)}
                     onKeyDown={handleKeyDown}
@@ -426,7 +426,7 @@ export function TreeAssistantPage() {
                   </div>
                 </div>
                 <p className="mt-3 text-center text-xs text-muted-foreground">
-                  Grounded in Tree Sorter knowledge. Please verify important actions with local gardening extension offices.
+                  Grounded in Tree++ knowledge. Please verify important actions with local gardening extension offices.
                 </p>
               </div>
             </Card>

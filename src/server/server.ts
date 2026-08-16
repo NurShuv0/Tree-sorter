@@ -22,7 +22,7 @@ app.get('/', (_req: Request, res: Response) => {
     <!DOCTYPE html>
     <html>
       <head>
-        <title>Tree Sorter AI API Backend</title>
+        <title>Tree++ AI API Backend</title>
         <style>
           body { font-family: system-ui, -apple-system, sans-serif; padding: 3rem 1.5rem; background: #0b1320; color: #f1f5f9; text-align: center; }
           .card { max-width: 540px; margin: 0 auto; background: #1e293b; border: 1px solid #334155; border-radius: 1rem; padding: 2rem; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.4); }
@@ -35,7 +35,7 @@ app.get('/', (_req: Request, res: Response) => {
       </head>
       <body>
         <div class="card">
-          <h1>🌿 Tree Sorter AI Backend Server</h1>
+          <h1>🌿 Tree++ AI Backend Server</h1>
           <p>This server runs the AI Chat API endpoint at <code>/api/chat</code> on port 5000.</p>
           <p>To use the full web app UI (Tree Assistant, Disease Screening, Plants, Weather), visit the Vite frontend:</p>
           <a class="btn" href="http://localhost:5173" target="_blank">Open Web App (http://localhost:5173) &rarr;</a>
@@ -46,7 +46,7 @@ app.get('/', (_req: Request, res: Response) => {
 });
 
 app.get('/api/health', (_req: Request, res: Response) => {
-  res.json({ status: 'ok', server: 'Tree Sorter Express AI Backend', port: PORT });
+  res.json({ status: 'ok', server: 'Tree++ Express AI Backend', port: PORT });
 });
 
 interface ChatMessage {
@@ -61,7 +61,7 @@ interface ChatRequestBody {
 
 // System instructions for the model, combining user requirements and the local knowledge base
 const getSystemInstruction = (): string => {
-  return `You are Tree Sorter’s helpful AI gardening assistant. Help users understand trees, plant care, common diseases, pest issues, and safe garden practices. Give practical, calm, beginner-friendly guidance.
+  return `You are Tree++'s helpful AI gardening assistant. Help users understand trees, plant care, common diseases, pest issues, and safe garden practices. Give practical, calm, beginner-friendly guidance.
 
 Always:
 * Ask one or two focused follow-up questions when the tree type, location, symptoms, weather, watering pattern, soil condition, or photo is missing.
@@ -418,7 +418,7 @@ Conduct a formal laboratory soil test if persistent multi-nutrient chlorosis occ
   // 4. Default Intelligent General Response (Grounded in Tree Care Knowledge)
   return {
     message: `### Quick Assessment
-Welcome to Tree Sorter AI! I am ready to help you diagnose plant health, disease symptoms, watering schedules, pruning rules, or soil quality.
+Welcome to Tree++ AI! I am ready to help you diagnose plant health, disease symptoms, watering schedules, pruning rules, or soil quality.
 
 ### Key Gardening Guidelines
 - **Watering**: Water deeply at the root zone (drip line) rather than sprinkling foliage to prevent fungal leaf spots.
@@ -729,12 +729,12 @@ app.post('/api/chat', async (req: Request, res: Response): Promise<void> => {
     } catch {
       res.status(500).json({
         success: false,
-        message: 'I could not reach the Tree Sorter assistant right now. Please check your connection and try again.',
+        message: 'I could not reach the Tree++ assistant right now. Please check your connection and try again.',
       });
     }
   }
 });
 
 app.listen(PORT, () => {
-  console.log(`[Tree Sorter Backend] Server running on http://localhost:${PORT}`);
+  console.log(`[Tree++ Backend] Server running on http://localhost:${PORT}`);
 });

@@ -1,16 +1,16 @@
 """
-Automated tests for the Tree Sorter accounts application.
+Automated tests for the Tree++ accounts application.
 
 Run with:
     python backend/manage.py test accounts
 
 These tests use the Django test runner which creates a temporary test database
-(test_tree_sorter) against MySQL, applies migrations, runs tests, and destroys
+(test_tree_plus_plus) against MySQL, applies migrations, runs tests, and destroys
 the database afterwards.
 
 MySQL test database permissions required:
-    GRANT ALL PRIVILEGES ON `test_tree_sorter`.* TO 'tree_sorter_user'@'localhost';
-    GRANT ALL PRIVILEGES ON `test_tree_sorter`.* TO 'tree_sorter_user'@'127.0.0.1';
+    GRANT ALL PRIVILEGES ON `test_tree_plus_plus`.* TO 'tree_plus_plus_user'@'localhost';
+    GRANT ALL PRIVILEGES ON `test_tree_plus_plus`.* TO 'tree_plus_plus_user'@'127.0.0.1';
 """
 
 from django.contrib.auth.models import User

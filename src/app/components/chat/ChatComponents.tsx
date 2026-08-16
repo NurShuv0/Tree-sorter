@@ -276,7 +276,7 @@ export function TypingIndicator() {
       </div>
       <div className="rounded-2xl rounded-tl-sm border bg-muted/40 px-4 py-3 text-sm text-muted-foreground shadow-sm">
         <div className="flex items-center gap-2">
-          <span>Tree Sorter AI is thinking</span>
+          <span>Tree++ AI is thinking</span>
           <span className="flex items-center gap-1" aria-label="Loading">
             {[0, 1, 2].map((dot) => (
               <motion.span

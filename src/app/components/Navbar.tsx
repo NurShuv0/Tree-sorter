@@ -49,7 +49,7 @@ export function Navbar() {
               <Leaf className="size-6 text-primary-foreground" />
             </div>
             <span className="hidden text-lg font-semibold text-foreground sm:inline-block">
-              Tree Sorter
+              Tree++
             </span>
           </Link>
 
@@ -141,7 +141,7 @@ export function Navbar() {
                   ) : null}
 
                   <p className="px-3 pb-2 text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-                    Explore Tree Sorter
+                    Explore Tree++
                   </p>
 
                   {navLinks.map(({ href, label, icon: Icon, end }) => (

@@ -74,7 +74,7 @@ export function RegisterPage() {
             Create your account
           </h1>
           <p className="text-muted-foreground">
-            Join Tree Sorter and start your plant journey.
+            Join Tree++ and start your plant journey.
           </p>
         </div>
 

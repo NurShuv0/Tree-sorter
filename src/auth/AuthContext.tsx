@@ -103,7 +103,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
       const res = await authApi.register(input);
       setTokens(res.tokens.access, res.tokens.refresh);
       setUser(res.user);
-      toast.success('Welcome to Tree Sorter! Your account has been created.');
+      toast.success('Welcome to Tree++! Your account has been created.');
       return res.user;
     } finally {
       setIsSubmitting(false);

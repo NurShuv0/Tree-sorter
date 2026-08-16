@@ -1,11 +1,11 @@
-# Tree Sorter – Technological Documentation
+# Tree++ – Technological Documentation
 
 > [!NOTE]
-> This document provides a high-level overview of the architecture, tech stack, and module organization of the Tree Sorter application.
+> This document provides a high-level overview of the architecture, tech stack, and module organization of the Tree++ application.
 
 ## 1. System Architecture Overview
 
-Tree Sorter is a modern, decoupled full-stack web application designed for scalability and modularity. It consists of three primary runtime components:
+Tree++ is a modern, decoupled full-stack web application designed for scalability and modularity. It consists of three primary runtime components:
 
 1. **Frontend Client (Port 5173)**: A React Single Page Application (SPA) that serves the user interface.
 2. **Core API Backend (Port 8000)**: A Python Django server that handles authentication, core business logic, user profiles, and database operations.
@@ -46,7 +46,7 @@ graph TD;
 ### Database
 * **Engine**: MySQL 8.0+
 * **Encoding**: `utf8mb4` (Full unicode support)
-* **Users**: Dedicated local user `tree_sorter_user` mapping to both `localhost` and IPv6 `::1`.
+* **Users**: Dedicated local user `tree_plus_plus_user` mapping to both `localhost` and IPv6 `::1`.
 
 ---
 
