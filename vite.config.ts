@@ -89,6 +89,12 @@ export default defineConfig({
         changeOrigin: true,
         secure: false,
       },
+      // Garden / disease-scan requests → Django backend (port 8000)
+      '/api/garden': {
+        target: 'http://localhost:8000',
+        changeOrigin: true,
+        secure: false,
+      },
     },
   },
 

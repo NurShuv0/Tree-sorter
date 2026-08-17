@@ -67,9 +67,9 @@ const symptomOptions = [
 ];
 
 const scanSteps = [
-  'Loading AI model into browser',
-  'Preprocessing image for inference',
-  'Classifying with EfficientNetV2B0',
+  'Preparing image for upload',
+  'Running EfficientNetB3 on the server',
+  'Parsing classification results',
 ];
 
 function formatBytes(bytes: number) {
@@ -255,7 +255,7 @@ export function DiseaseScanPage() {
                   className="mt-4 flex items-center gap-2.5 rounded-xl border border-primary/15 bg-card/65 px-4 py-3 text-sm text-muted-foreground backdrop-blur"
                 >
                   <Loader2 className="size-4 shrink-0 animate-spin text-primary" />
-                  <span>Loading AI model into browser — this takes a few seconds on first visit…</span>
+                  <span>Connecting to disease analysis service…</span>
                 </motion.div>
               )}
             </AnimatePresence>
@@ -451,8 +451,8 @@ export function DiseaseScanPage() {
                     <CardContent className="pt-6">
                       <div className="flex flex-wrap items-center justify-between gap-3">
                         <div>
-                          <p className="font-semibold text-foreground">Running on-device AI inference…</p>
-                          <p className="mt-1 text-sm text-muted-foreground">EfficientNetV2B0 model running in your browser via WebAssembly.</p>
+                          <p className="font-semibold text-foreground">Analysing image on server…</p>
+                          <p className="mt-1 text-sm text-muted-foreground">EfficientNetB3 model running on the backend. Results will appear shortly.</p>
                         </div>
                         <Badge variant="outline" className="border-primary/20 text-primary">{scanProgress}% complete</Badge>
                       </div>
@@ -508,7 +508,7 @@ export function DiseaseScanPage() {
                   <Separator />
                   <div className="flex gap-3 rounded-xl border border-primary/12 bg-primary/[0.045] px-3 py-3">
                     <ShieldCheck className="mt-0.5 size-4 shrink-0 text-primary" />
-                    <p className="text-xs leading-5 text-muted-foreground">All inference runs locally in your browser — no photo is uploaded to any server.</p>
+                    <p className="text-xs leading-5 text-muted-foreground">Inference runs on the secure backend — your photo is not stored after analysis.</p>
                   </div>
                 </CardContent>
               </Card>

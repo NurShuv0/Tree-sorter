@@ -18,15 +18,34 @@ import { Button } from '../components/ui/button';
 import { Badge } from '../components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card';
 import { Separator } from '../components/ui/separator';
-import { plants } from '../../data/plants';
 import { getFavorites, toggleFavorite } from '../../lib/favorites';
 import { toast } from 'sonner';
 import { motion } from 'motion/react';
 
+const DJANGO_API_URL = (import.meta.env.VITE_DJANGO_API_URL as string) || 'http://localhost:8000/api';
+
 export function PlantDetailsPage() {
   const { id } = useParams<{ id: string }>();
   const [favorites, setFavorites] = useState<number[]>([]);
-  const plant = plants.find((p) => p.id === Number(id));
+  const [plant, setPlant] = useState<any | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+
+  // Fetch plant from Django API
+  useEffect(() => {
+    if (!id) return;
+    setIsLoading(true);
+    fetch(`${DJANGO_API_URL}/garden/plants/${id}/`)
+      .then((res) => res.json())
+      .then((data) => {
+        if (data.success) {
+          setPlant(data.plant);
+        } else {
+          setPlant(null);
+        }
+      })
+      .catch(() => toast.error('Could not load plant details.'))
+      .finally(() => setIsLoading(false));
+  }, [id]);
 
   useEffect(() => {
     setFavorites(getFavorites());
@@ -38,6 +57,14 @@ export function PlantDetailsPage() {
     setFavorites(getFavorites());
     toast.success(isFav ? 'Added to favorites!' : 'Removed from favorites');
   };
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="text-center text-muted-foreground">Loading plant details…</div>
+      </div>
+    );
+  }
 
   if (!plant) {
     return (

@@ -163,6 +163,11 @@ MEDIA_ROOT = BASE_DIR / "media"
 # ── Default Primary Key Field ─────────────────────────────────────────────────
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
+# ── File Upload Limits ────────────────────────────────────────────────────────
+# Allow image uploads up to 15 MB for the disease scan endpoint.
+DATA_UPLOAD_MAX_MEMORY_SIZE = 15 * 1024 * 1024  # 15 MB
+FILE_UPLOAD_MAX_MEMORY_SIZE = 15 * 1024 * 1024  # 15 MB
+
 # ── Django REST Framework ─────────────────────────────────────────────────────
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": (

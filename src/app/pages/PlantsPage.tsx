@@ -14,15 +14,18 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '../c
 import { PlantCard } from '../components/PlantCard';
 import { FilterSidebar } from '../components/FilterSidebar';
 import { EmptyState } from '../components/EmptyState';
-import { plants } from '../../data/plants';
 import { getFavorites, toggleFavorite } from '../../lib/favorites';
 import { toast } from 'sonner';
+
+const DJANGO_API_URL = (import.meta.env.VITE_DJANGO_API_URL as string) || 'http://localhost:8000/api';
 
 type SortOption = 'recommended' | 'beginner' | 'fast' | 'low-maintenance';
 
 export function PlantsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [favorites, setFavorites] = useState<number[]>([]);
+  const [plants, setPlants] = useState<any[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState(searchParams.get('search') || '');
   const [sortBy, setSortBy] = useState<SortOption>('recommended');
   const [filters, setFilters] = useState({
@@ -32,6 +35,22 @@ export function PlantsPage() {
     soilTypes: [],
     difficulties: searchParams.get('difficulty') ? [searchParams.get('difficulty')!] : [],
   });
+
+  // Fetch plants from Django API on mount
+  useEffect(() => {
+    setIsLoading(true);
+    fetch(`${DJANGO_API_URL}/garden/plants/`)
+      .then((res) => res.json())
+      .then((data) => {
+        if (data.success) {
+          setPlants(data.plants);
+        } else {
+          toast.error('Failed to load plants.');
+        }
+      })
+      .catch(() => toast.error('Could not connect to the plants API.'))
+      .finally(() => setIsLoading(false));
+  }, []);
 
   useEffect(() => {
     setFavorites(getFavorites());
@@ -100,7 +119,6 @@ export function PlantsPage() {
       case 'beginner':
         return (b.isBeginner ? 1 : 0) - (a.isBeginner ? 1 : 0);
       case 'fast':
-        // Simple heuristic: sort by growth duration (lower days first)
         const aDays = parseInt(a.growthDuration) || 999;
         const bDays = parseInt(b.growthDuration) || 999;
         return aDays - bDays;
@@ -119,7 +137,7 @@ export function PlantsPage() {
         <div className="mb-8">
           <h1 className="text-4xl font-bold mb-2 text-foreground">Browse Plants</h1>
           <p className="text-muted-foreground">
-            Showing {filteredPlants.length} of {plants.length} plants
+            {isLoading ? 'Loading plants...' : `Showing ${filteredPlants.length} of ${plants.length} plants`}
           </p>
         </div>
 
@@ -176,8 +194,14 @@ export function PlantsPage() {
               </div>
             </div>
 
-            {/* Plant Grid */}
-            {filteredPlants.length > 0 ? (
+            {/* Loading state */}
+            {isLoading ? (
+              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+                {[...Array(6)].map((_, i) => (
+                  <div key={i} className="h-64 rounded-xl bg-muted animate-pulse" />
+                ))}
+              </div>
+            ) : filteredPlants.length > 0 ? (
               <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
                 {filteredPlants.map((plant) => (
                   <PlantCard
