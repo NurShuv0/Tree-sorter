@@ -538,13 +538,7 @@ export function DiseaseScanPage() {
                       <h2 className="mt-3 text-xl font-semibold text-foreground">{result.diagnosis}</h2>
                       <p className="mt-1 text-sm text-muted-foreground">{result.scientificCategory}</p>
                     </div>
-                    <div className="rounded-xl border bg-card px-3 py-2 text-right">
-                      <p className="text-lg font-semibold text-primary">{result.confidence}%</p>
-                      <p className="text-[11px] text-muted-foreground">confidence</p>
-                      {result.inferenceMs && (
-                        <p className="text-[10px] text-muted-foreground/60">{result.inferenceMs.toFixed(0)}ms</p>
-                      )}
-                    </div>
+
                   </div>
                 </div>
 

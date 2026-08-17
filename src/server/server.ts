@@ -654,7 +654,7 @@ app.post('/api/chat', async (req: Request, res: Response): Promise<void> => {
       let sdkResponse;
       try {
         sdkResponse = await ai.models.generateContent({
-          model: 'gemini-2.0-flash',
+          model: 'gemini-3.6-flash',
           contents,
           config: {
             systemInstruction: getSystemInstruction(),
