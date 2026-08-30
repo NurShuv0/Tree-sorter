@@ -63,7 +63,7 @@ def _load_model():
 
             _model = tf.keras.models.load_model(_MODEL_PATH)
 
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc: 
             _load_error = str(exc)
 
 
@@ -75,7 +75,6 @@ def get_model():
     return _model, _class_names
 
 
-# ── Inference ─────────────────────────────────────────────────────────────────
 
 def predict(image_bytes: bytes) -> dict:
     """
@@ -94,22 +93,16 @@ def predict(image_bytes: bytes) -> dict:
 
     model, class_names = get_model()
 
-    # Decode and pre-process image
     img = Image.open(io.BytesIO(image_bytes)).convert("RGB")
     img = img.resize((INPUT_SIZE, INPUT_SIZE), Image.BILINEAR)
     arr = np.array(img, dtype=np.float32)
 
-    # EfficientNetB3 preprocessing: pixel values stay in [0, 255] —
-    # the model's internal tf.keras.applications.efficientnet.preprocess_input
-    # layer handles normalization. If the model was saved *without* that layer,
-    # we apply it explicitly here.
+
     arr = tf.keras.applications.efficientnet.preprocess_input(arr)
-    arr = np.expand_dims(arr, axis=0)  # (1, 300, 300, 3)
+    arr = np.expand_dims(arr, axis=0) 
 
-    # Forward pass
-    preds = model.predict(arr, verbose=0)[0]  # shape (39,)
+    preds = model.predict(arr, verbose=0)[0]  
 
-    # Top-5
     top_indices = np.argsort(preds)[::-1][:5]
     top5 = [
         {
