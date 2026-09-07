@@ -119,7 +119,7 @@ export function generateLocalKnowledgeResponse(message: string, history?: ChatMe
       const quick = isHealthy
         ? `Great news! The screening indicates your ${label.plant} tree appears healthy with no major disease symptoms.`
         : `Assessment for ${label.displayName} on ${label.plant}: This is a ${label.severity.toLowerCase()} ${label.scientificCategory.toLowerCase()}.`;
-      
+
       return {
         message: `### Quick Assessment
 ${quick}
@@ -473,7 +473,7 @@ app.post('/api/chat', async (req: Request, res: Response): Promise<void> => {
 
     // 2. Select AI Provider
     const provider = (process.env.AI_PROVIDER || 'gemini').toLowerCase();
-    
+
     // Trim message history
     const rawHistory = Array.isArray(history) ? history : [];
     const maxHistoryCount = 12;
@@ -520,9 +520,7 @@ app.post('/api/chat', async (req: Request, res: Response): Promise<void> => {
       }
 
     } else if (provider === 'ollama') {
-      // ----------------------------------------
       // OLLAMA PROVIDER (Local LLM Server)
-      // ----------------------------------------
       const host = process.env.OLLAMA_HOST || 'http://localhost:11434';
       const model = process.env.OLLAMA_MODEL || 'llama3';
       const timeoutMs = parseInt(process.env.AI_TIMEOUT_MS || '300000', 10);
