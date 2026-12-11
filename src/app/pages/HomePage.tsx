@@ -1,5 +1,5 @@
-import { useState, useEffect } from 'react';
-import { Link } from 'react-router';
+import { useState, useEffect, useMemo } from 'react';
+import { Link, useNavigate } from 'react-router';
 import { Search, Sprout, ArrowRight, Bot, ScanSearch } from 'lucide-react';
 import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
@@ -7,8 +7,9 @@ import { PlantCard } from '../components/PlantCard';
 import { WeatherCard } from '../components/WeatherCard';
 import { CategoryCard } from '../components/CategoryCard';
 import { DailyTip } from '../components/DailyTip';
-import { plants } from '../../data/plants';
-import { getMockWeather } from '../../lib/recommendations';
+import { usePlants } from '../../lib/usePlants';
+import { getSeasonalWeatherEstimate } from '../../lib/recommendations';
+import { useWeather } from '../../lib/useWeather';
 import { getFavorites, toggleFavorite } from '../../lib/favorites';
 import { toast } from 'sonner';
 import { motion } from 'motion/react';
@@ -16,7 +17,14 @@ import { motion } from 'motion/react';
 export function HomePage() {
   const [favorites, setFavorites] = useState<number[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
-  const weather = getMockWeather();
+  const navigate = useNavigate();
+  const { plants } = usePlants();
+
+  // Live weather only if location access was already granted (no prompt on the
+  // landing page); otherwise show typical values for the current season.
+  const { weather: liveWeather } = useWeather({ requestPermission: false });
+  const seasonalEstimate = useMemo(() => getSeasonalWeatherEstimate(), []);
+  const weather = liveWeather ?? seasonalEstimate;
 
   useEffect(() => {
     setFavorites(getFavorites());
@@ -31,7 +39,7 @@ export function HomePage() {
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
     if (searchQuery.trim()) {
-      window.location.href = `/plants?search=${encodeURIComponent(searchQuery)}`;
+      navigate(`/plants?search=${encodeURIComponent(searchQuery.trim())}`);
     }
   };
 
@@ -114,7 +122,7 @@ export function HomePage() {
         {/* Weather Widget */}
         <section className="mb-16">
           <div className="grid md:grid-cols-2 gap-6">
-            <WeatherCard weather={weather} />
+            <WeatherCard weather={weather} isEstimate={!liveWeather} />
             <DailyTip />
           </div>
         </section>
@@ -244,57 +252,6 @@ export function HomePage() {
                 onToggleFavorite={handleToggleFavorite}
               />
             ))}
-          </div>
-        </section>
-
-        {/* Why Use Section */}
-        <section className="mb-16">
-          <div className="text-center mb-12">
-            <h2 className="text-3xl font-bold mb-3 text-foreground">Why Use Tree++?</h2>
-            <p className="text-muted-foreground max-w-2xl mx-auto">
-              Everything you need to grow a thriving garden, all in one place
-            </p>
-          </div>
-          <div className="grid md:grid-cols-3 gap-8">
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ delay: 0.1 }}
-              className="text-center p-6 bg-card rounded-2xl border-2 hover:border-primary/50 transition-colors"
-            >
-              <div className="text-5xl mb-4">🌤️</div>
-              <h3 className="font-semibold text-xl mb-2">Weather-Based Recommendations</h3>
-              <p className="text-muted-foreground">
-                Get plant suggestions tailored to your local weather and season
-              </p>
-            </motion.div>
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ delay: 0.2 }}
-              className="text-center p-6 bg-card rounded-2xl border-2 hover:border-primary/50 transition-colors"
-            >
-              <div className="text-5xl mb-4">📚</div>
-              <h3 className="font-semibold text-xl mb-2">Detailed Care Guides</h3>
-              <p className="text-muted-foreground">
-                Learn exactly how to care for each plant with step-by-step instructions
-              </p>
-            </motion.div>
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ delay: 0.3 }}
-              className="text-center p-6 bg-card rounded-2xl border-2 hover:border-primary/50 transition-colors"
-            >
-              <div className="text-5xl mb-4">✨</div>
-              <h3 className="font-semibold text-xl mb-2">Smart Filtering</h3>
-              <p className="text-muted-foreground">
-                Filter by water needs, sunlight, soil type, and difficulty level
-              </p>
-            </motion.div>
           </div>
         </section>
       </div>

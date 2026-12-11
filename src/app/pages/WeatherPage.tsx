@@ -3,17 +3,18 @@ import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card'
 import { WeatherCard } from '../components/WeatherCard';
 import { PlantCard } from '../components/PlantCard';
 import { Badge } from '../components/ui/badge';
-import { plants } from '../../data/plants';
 import { getRecommendedPlants, getWeatherRecommendationReason, getWeatherCareTip } from '../../lib/recommendations';
 import { getFavorites, toggleFavorite } from '../../lib/favorites';
 import { toast } from 'sonner';
 import { motion } from 'motion/react';
 import { useState, useEffect } from 'react';
 import { useWeather } from '../../lib/useWeather';
+import { usePlants } from '../../lib/usePlants';
 
 export function WeatherPage() {
   const [favorites, setFavorites] = useState<number[]>([]);
   const { weather, loading, error } = useWeather();
+  const { plants } = usePlants();
 
   useEffect(() => {
     setFavorites(getFavorites());

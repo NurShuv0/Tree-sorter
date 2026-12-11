@@ -1,3 +1,4 @@
+import path from 'node:path';
 import express, { Request, Response } from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
@@ -733,6 +734,14 @@ app.post('/api/chat', async (req: Request, res: Response): Promise<void> => {
   }
 });
 
-app.listen(PORT, () => {
-  console.log(`[Tree++ Backend] Server running on http://localhost:${PORT}`);
-});
+// Only bind the port when started as the server entry point (`npm run server`
+// or `node server.js`), not when imported by tests — otherwise the test
+// process would never exit.
+const entryFile = path.basename(process.argv[1] ?? '');
+if (/^server\.(ts|js)$/.test(entryFile)) {
+  app.listen(PORT, () => {
+    console.log(`[Tree++ Backend] Server running on http://localhost:${PORT}`);
+  });
+}
+
+export { app };

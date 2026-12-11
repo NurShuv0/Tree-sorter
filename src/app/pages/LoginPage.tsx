@@ -18,7 +18,10 @@ export function LoginPage() {
   const navigate = useNavigate();
   const location = useLocation();
 
-  const from = (location.state as { from?: Location })?.from?.pathname ?? '/';
+  // Return to the page the user was sent here from, keeping its query string
+  // (e.g. /tree-assistant?question=… when coming from a disease scan result).
+  const fromLocation = (location.state as { from?: { pathname: string; search?: string } })?.from;
+  const from = fromLocation ? `${fromLocation.pathname}${fromLocation.search ?? ''}` : '/';
 
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');

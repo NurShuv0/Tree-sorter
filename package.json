@@ -11,7 +11,7 @@
     "django:install": "python -m pip install -r backend\\requirements.txt",
     "django:makemigrations": "backend\\.venv\\Scripts\\python.exe backend\\manage.py makemigrations",
     "django:migrate": "backend\\.venv\\Scripts\\python.exe backend\\manage.py migrate",
-    "django:test": "backend\\.venv\\Scripts\\python.exe backend\\manage.py test accounts",
+    "django:test": "backend\\.venv\\Scripts\\python.exe backend\\manage.py test accounts garden",
     "django:check": "backend\\.venv\\Scripts\\python.exe backend\\manage.py check",
     "django:run": "backend\\.venv\\Scripts\\python.exe backend\\manage.py runserver 8000"
   },

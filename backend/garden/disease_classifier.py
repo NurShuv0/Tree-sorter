@@ -75,6 +75,35 @@ def get_model():
     return _model, _class_names
 
 
+_warmup_thread: threading.Thread | None = None
+
+
+def warm_up_async() -> None:
+    """
+    Start loading the model in a background thread (no-op if it is already
+    loaded, loading, or failed). Lets the first scan skip the slow TensorFlow
+    start-up when the scan page is opened ahead of time.
+    """
+    global _warmup_thread
+
+    if _model is not None or _load_error is not None:
+        return
+    if _warmup_thread is not None and _warmup_thread.is_alive():
+        return
+
+    _warmup_thread = threading.Thread(target=_load_model, name="disease-model-warmup", daemon=True)
+    _warmup_thread.start()
+
+
+def get_status() -> dict:
+    """Current classifier state: 'ready', 'loading' or 'error'."""
+    if _model is not None:
+        return {"status": "ready", "classes": len(_class_names)}
+    if _load_error is not None:
+        return {"status": "error", "message": f"Disease classifier failed to load: {_load_error}"}
+    return {"status": "loading"}
+
+
 
 def predict(image_bytes: bytes) -> dict:
     """
@@ -91,9 +120,13 @@ def predict(image_bytes: bytes) -> dict:
     import tensorflow as tf
     from PIL import Image
 
-    model, class_names = get_model()
+    # Decode first so an invalid upload fails fast, before any model loading.
+    try:
+        img = Image.open(io.BytesIO(image_bytes)).convert("RGB")
+    except Exception as exc:  # noqa: BLE001 — PIL raises several types for bad input
+        raise ValueError("The uploaded file could not be read as an image.") from exc
 
-    img = Image.open(io.BytesIO(image_bytes)).convert("RGB")
+    model, class_names = get_model()
     img = img.resize((INPUT_SIZE, INPUT_SIZE), Image.BILINEAR)
     arr = np.array(img, dtype=np.float32)
 

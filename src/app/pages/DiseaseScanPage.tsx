@@ -10,7 +10,7 @@ import {
   Leaf,
   Loader2,
   Microscope,
-  Scissors,
+  RefreshCw,
   ShieldCheck,
   Sparkles,
   Sun,
@@ -28,7 +28,8 @@ import { Input } from '../components/ui/input';
 import { Progress } from '../components/ui/progress';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/ui/select';
 import { Separator } from '../components/ui/separator';
-import { classifyImage, preloadModel } from '@/lib/plantDiseaseModel';
+import { classifyImage, getModelStatus } from '@/lib/plantDiseaseModel';
+import { useAuth } from '@/auth/useAuth';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -50,7 +51,10 @@ type ImagePreview = {
   url: string;
 };
 
-type ModelStatus = 'idle' | 'loading' | 'ready' | 'error';
+type ModelStatus = 'checking' | 'loading' | 'ready' | 'error';
+
+/** How often to re-check the backend while the model is warming up. */
+const MODEL_STATUS_POLL_MS = 3000;
 
 // ── Constants ─────────────────────────────────────────────────────────────────
 
@@ -81,9 +85,11 @@ function formatBytes(bytes: number) {
 
 export function DiseaseScanPage() {
   const navigate = useNavigate();
+  const { isAuthenticated } = useAuth();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const cameraInputRef = useRef<HTMLInputElement>(null);
   const imgRef = useRef<HTMLImageElement>(null);
+  const resultRef = useRef<HTMLDivElement>(null);
 
   const [image, setImage] = useState<ImagePreview | null>(null);
   const [treeName, setTreeName] = useState('');
@@ -93,24 +99,39 @@ export function DiseaseScanPage() {
   const [scanProgress, setScanProgress] = useState(0);
   const [isScanning, setIsScanning] = useState(false);
   const [result, setResult] = useState<DiseaseScanResult | null>(null);
-  const [modelStatus, setModelStatus] = useState<ModelStatus>('idle');
+  const [modelStatus, setModelStatus] = useState<ModelStatus>('checking');
+  const [modelError, setModelError] = useState('');
+  const [statusCheckId, setStatusCheckId] = useState(0);
 
-  // ── Model preload on mount ────────────────────────────────────────────────
+  // ── Model status: ask the backend (which also warms the model up) ─────────
   useEffect(() => {
-    setModelStatus('loading');
-    preloadModel();
-    // We use a small polling approach to detect when the model singleton is ready
-    // without exposing internal state — the classify call itself will await it.
-    // We show "loading" just until the WASM is initialised (usually < 5s on CDN).
-    const check = setInterval(() => {
-      // Once classifyImage succeeds on a tiny call we know it's ready.
-      // Instead, just resolve the loading state after a brief window —
-      // the actual readiness is handled inside classifyImage's loadModel() await.
-      setModelStatus('ready');
-      clearInterval(check);
-    }, 3500);
-    return () => clearInterval(check);
-  }, []);
+    const controller = new AbortController();
+    let timer: ReturnType<typeof setTimeout> | undefined;
+
+    const check = async () => {
+      try {
+        const result = await getModelStatus(controller.signal);
+        if (result.status === 'error') {
+          setModelError(result.message);
+          setModelStatus('error');
+        } else if (result.status === 'ready') {
+          setModelStatus('ready');
+        } else {
+          setModelStatus('loading');
+          timer = setTimeout(check, MODEL_STATUS_POLL_MS);
+        }
+      } catch {
+        // Aborted on unmount — nothing to do.
+      }
+    };
+
+    setModelStatus('checking');
+    check();
+    return () => {
+      controller.abort();
+      if (timer) clearTimeout(timer);
+    };
+  }, [statusCheckId]);
 
   // ── Revoke object URL on image change ────────────────────────────────────
   useEffect(() => () => {
@@ -157,20 +178,10 @@ export function DiseaseScanPage() {
     setScanProgress(12);
 
     try {
-      // Step 1: draw image onto offscreen canvas so we have a stable source
+      // Step 1–2: resize + upload the photo and run the classifier on the server
       setScanProgress(30);
-      const canvas = document.createElement('canvas');
-      const imgEl = imgRef.current;
-      canvas.width = imgEl.naturalWidth || imgEl.width;
-      canvas.height = imgEl.naturalHeight || imgEl.height;
-      const ctx = canvas.getContext('2d');
-      if (!ctx) throw new Error('Canvas 2D context unavailable');
-      ctx.drawImage(imgEl, 0, 0);
-
-      setScanProgress(55);
-
-      // Step 2: classify — loadModel() is awaited inside here (cached after first call)
-      const classifyResult = await classifyImage(canvas, symptoms, treeName);
+      const classifyResult = await classifyImage(imgRef.current, symptoms, treeName);
+      setModelStatus('ready');
 
       setScanProgress(90);
 
@@ -198,6 +209,8 @@ export function DiseaseScanPage() {
 
       setResult(scanResult);
       setIsScanning(false);
+      // Bring the result into view on small screens, where it renders below the form.
+      requestAnimationFrame(() => resultRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
 
       if (label.isHealthy) {
         toast.success(`✅ ${label.plant} looks healthy! (${scanResult.confidence}% confidence)`);
@@ -210,7 +223,7 @@ export function DiseaseScanPage() {
       setScanProgress(0);
       toast.error(`Scan failed: ${err?.message ?? 'Unknown error. Check console for details.'}`);
     }
-  }, [image]);
+  }, [image, symptoms, treeName]);
 
   const resetForNewScan = () => {
     removeImage();
@@ -247,15 +260,37 @@ export function DiseaseScanPage() {
 
             {/* Model status banner */}
             <AnimatePresence>
-              {modelStatus === 'loading' && (
+              {(modelStatus === 'checking' || modelStatus === 'loading') && (
                 <motion.div
+                  key="model-loading"
                   initial={{ opacity: 0, height: 0 }}
                   animate={{ opacity: 1, height: 'auto' }}
                   exit={{ opacity: 0, height: 0 }}
-                  className="mt-4 flex items-center gap-2.5 rounded-xl border border-primary/15 bg-card/65 px-4 py-3 text-sm text-muted-foreground backdrop-blur"
+                  className="mt-4 flex max-w-2xl items-center gap-2.5 rounded-xl border border-primary/15 bg-card/65 px-4 py-3 text-sm text-muted-foreground backdrop-blur"
                 >
                   <Loader2 className="size-4 shrink-0 animate-spin text-primary" />
-                  <span>Connecting to disease analysis service…</span>
+                  <span>
+                    {modelStatus === 'checking'
+                      ? 'Connecting to the disease analysis service…'
+                      : 'Warming up the disease model — this only takes a moment the first time. You can upload a photo meanwhile.'}
+                  </span>
+                </motion.div>
+              )}
+              {modelStatus === 'error' && (
+                <motion.div
+                  key="model-error"
+                  initial={{ opacity: 0, height: 0 }}
+                  animate={{ opacity: 1, height: 'auto' }}
+                  exit={{ opacity: 0, height: 0 }}
+                  role="alert"
+                  className="mt-4 flex max-w-2xl flex-wrap items-center gap-3 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-800 dark:text-amber-200"
+                >
+                  <AlertTriangle className="size-4 shrink-0" />
+                  <span className="min-w-0 flex-1">{modelError}</span>
+                  <Button type="button" variant="outline" size="sm" onClick={() => setStatusCheckId((n) => n + 1)}>
+                    <RefreshCw className="size-3.5" />
+                    Retry
+                  </Button>
                 </motion.div>
               )}
             </AnimatePresence>
@@ -451,8 +486,12 @@ export function DiseaseScanPage() {
                     <CardContent className="pt-6">
                       <div className="flex flex-wrap items-center justify-between gap-3">
                         <div>
-                          <p className="font-semibold text-foreground">Analysing image on server…</p>
-                          <p className="mt-1 text-sm text-muted-foreground">EfficientNetB3 model running on the backend. Results will appear shortly.</p>
+                          <p className="font-semibold text-foreground">Analysing image…</p>
+                          <p className="mt-1 text-sm text-muted-foreground">
+                            {modelStatus === 'ready'
+                              ? 'The disease model is checking your photo. Results will appear shortly.'
+                              : 'The disease model is still starting up, so this first scan may take a little longer.'}
+                          </p>
                         </div>
                         <Badge variant="outline" className="border-primary/20 text-primary">{scanProgress}% complete</Badge>
                       </div>
@@ -489,7 +528,7 @@ export function DiseaseScanPage() {
                     <Leaf className="size-5" />
                   </div>
                   <CardTitle className="mt-3 text-xl">Best photo tips</CardTitle>
-                  <CardDescription>Clear photos make the on-device AI screening more accurate.</CardDescription>
+                  <CardDescription>Clear photos make the AI screening more accurate.</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
                   {[
@@ -513,88 +552,90 @@ export function DiseaseScanPage() {
                 </CardContent>
               </Card>
             ) : (
-              <Card className="overflow-hidden border-primary/20 shadow-lg shadow-primary/5">
-                <div className={`border-b px-6 py-5 ${result.severity === 'Healthy' ? 'bg-green-500/[0.06]' : 'bg-primary/[0.06]'}`}>
-                  <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <div className={`flex size-9 items-center justify-center rounded-full ${result.severity === 'Healthy' ? 'bg-green-500/12 text-green-600 dark:text-green-400' : 'bg-primary/12 text-primary'}`}>
-                          {result.severity === 'Healthy' ? <CheckCircle2 className="size-4" /> : <Microscope className="size-4" />}
-                        </div>
-                        <Badge
-                          variant="outline"
-                          className={
-                            result.severity === 'Healthy'
-                              ? 'border-green-500/30 bg-green-500/10 text-green-700 dark:text-green-300'
-                              : result.severity === 'Severe'
-                              ? 'border-red-500/30 bg-red-500/10 text-red-700 dark:text-red-300'
-                              : 'border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300'
-                          }
-                        >
-                          {result.severity !== 'Healthy' && <AlertTriangle className="size-3" />}
-                          {result.severity}
-                        </Badge>
-                      </div>
-                      <h2 className="mt-3 text-xl font-semibold text-foreground">{result.diagnosis}</h2>
-                      <p className="mt-1 text-sm text-muted-foreground">{result.scientificCategory}</p>
-                    </div>
-
-                  </div>
-                </div>
-
-                <CardContent className="space-y-6 pt-6">
-                  <ResultSection icon={<AlertTriangle className="size-4" />} title="What the scan noticed" items={result.observations} />
-                  <ResultSection icon={<ShieldCheck className="size-4" />} title="Immediate care steps" items={result.immediateSteps} numbered />
-                  <ResultSection icon={<Leaf className="size-4" />} title="Prevention tips" items={result.preventionTips} />
-
-                  {result.alternateConditions.length > 0 && (
-                    <Accordion type="single" collapsible className="rounded-xl border px-4">
-                      <AccordionItem value="alternates" className="border-0">
-                        <AccordionTrigger className="py-4 hover:no-underline">
-                          <span className="flex items-center gap-2"><Microscope className="size-4 text-primary" />Other possible conditions</span>
-                        </AccordionTrigger>
-                        <AccordionContent>
-                          <div className="flex flex-wrap gap-2 pb-1">
-                            {result.alternateConditions.map((condition) => <Badge key={condition} variant="outline" className="text-muted-foreground">{condition}</Badge>)}
-                          </div>
-                        </AccordionContent>
-                      </AccordionItem>
-                    </Accordion>
-                  )}
-
-                  <div className="rounded-2xl border border-primary/20 bg-primary/[0.06] p-4">
-                    <div className="flex gap-3">
-                      <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary/12 text-primary"><Camera className="size-4" /></div>
+              <div ref={resultRef} className="scroll-mt-20">
+                <Card className="overflow-hidden border-primary/20 shadow-lg shadow-primary/5">
+                  <div className={`border-b px-6 py-5 ${result.severity === 'Healthy' ? 'bg-green-500/[0.06]' : 'bg-primary/[0.06]'}`}>
+                    <div className="flex flex-wrap items-start justify-between gap-3">
                       <div>
-                        <p className="text-sm font-semibold text-foreground">Recommended next action</p>
-                        <p className="mt-1 text-sm leading-6 text-muted-foreground">
-                          Take a close-up photo of the affected leaf and compare new symptoms after one week. Consult a local agricultural specialist for severe or fast-spreading infections.
-                        </p>
+                        <div className="flex items-center gap-2">
+                          <div className={`flex size-9 items-center justify-center rounded-full ${result.severity === 'Healthy' ? 'bg-green-500/12 text-green-600 dark:text-green-400' : 'bg-primary/12 text-primary'}`}>
+                            {result.severity === 'Healthy' ? <CheckCircle2 className="size-4" /> : <Microscope className="size-4" />}
+                          </div>
+                          <Badge
+                            variant="outline"
+                            className={
+                              result.severity === 'Healthy'
+                                ? 'border-green-500/30 bg-green-500/10 text-green-700 dark:text-green-300'
+                                : result.severity === 'Severe'
+                                ? 'border-red-500/30 bg-red-500/10 text-red-700 dark:text-red-300'
+                                : 'border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300'
+                            }
+                          >
+                            {result.severity !== 'Healthy' && <AlertTriangle className="size-3" />}
+                            {result.severity}
+                          </Badge>
+                        </div>
+                        <h2 className="mt-3 text-xl font-semibold text-foreground">{result.diagnosis}</h2>
+                        <p className="mt-1 text-sm text-muted-foreground">{result.scientificCategory}</p>
                       </div>
+
                     </div>
                   </div>
 
-                  <div className="rounded-xl border bg-muted/40 px-4 py-3 text-xs leading-5 text-muted-foreground">
-                    <span className="font-semibold text-foreground">Safety disclaimer: </span>
-                    This is an AI-assisted preliminary screening, not a laboratory diagnosis. Severe or fast-spreading symptoms should be inspected by a local agricultural officer, horticulturist, or certified plant specialist.
-                  </div>
+                  <CardContent className="space-y-6 pt-6">
+                    <ResultSection icon={<AlertTriangle className="size-4" />} title="What the scan noticed" items={result.observations} />
+                    <ResultSection icon={<ShieldCheck className="size-4" />} title="Immediate care steps" items={result.immediateSteps} numbered />
+                    <ResultSection icon={<Leaf className="size-4" />} title="Prevention tips" items={result.preventionTips} />
 
-                  <div className="flex flex-col gap-3 sm:flex-row">
-                    <Button type="button" variant="outline" className="flex-1" onClick={resetForNewScan}>
-                      <UploadCloud className="size-4" />
-                      Scan Another Photo
-                    </Button>
-                    <Button
-                      type="button"
-                      className="flex-1"
-                      onClick={() => navigate(`/tree-assistant?question=${encodeURIComponent(aiQuestion)}`)}
-                    >
-                      Ask AI About This Result
-                      <ChevronRight className="size-4" />
-                    </Button>
-                  </div>
-                </CardContent>
-              </Card>
+                    {result.alternateConditions.length > 0 && (
+                      <Accordion type="single" collapsible className="rounded-xl border px-4">
+                        <AccordionItem value="alternates" className="border-0">
+                          <AccordionTrigger className="py-4 hover:no-underline">
+                            <span className="flex items-center gap-2"><Microscope className="size-4 text-primary" />Other possible conditions</span>
+                          </AccordionTrigger>
+                          <AccordionContent>
+                            <div className="flex flex-wrap gap-2 pb-1">
+                              {result.alternateConditions.map((condition) => <Badge key={condition} variant="outline" className="text-muted-foreground">{condition}</Badge>)}
+                            </div>
+                          </AccordionContent>
+                        </AccordionItem>
+                      </Accordion>
+                    )}
+
+                    <div className="rounded-2xl border border-primary/20 bg-primary/[0.06] p-4">
+                      <div className="flex gap-3">
+                        <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary/12 text-primary"><Camera className="size-4" /></div>
+                        <div>
+                          <p className="text-sm font-semibold text-foreground">Recommended next action</p>
+                          <p className="mt-1 text-sm leading-6 text-muted-foreground">
+                            Take a close-up photo of the affected leaf and compare new symptoms after one week. Consult a local agricultural specialist for severe or fast-spreading infections.
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="rounded-xl border bg-muted/40 px-4 py-3 text-xs leading-5 text-muted-foreground">
+                      <span className="font-semibold text-foreground">Safety disclaimer: </span>
+                      This is an AI-assisted preliminary screening, not a laboratory diagnosis. Severe or fast-spreading symptoms should be inspected by a local agricultural officer, horticulturist, or certified plant specialist.
+                    </div>
+
+                    <div className="flex flex-col gap-3 sm:flex-row">
+                      <Button type="button" variant="outline" className="flex-1" onClick={resetForNewScan}>
+                        <UploadCloud className="size-4" />
+                        Scan Another Photo
+                      </Button>
+                      <Button
+                        type="button"
+                        className="flex-1"
+                        onClick={() => navigate(`/tree-assistant?question=${encodeURIComponent(aiQuestion)}`)}
+                      >
+                        {isAuthenticated ? 'Ask AI About This Result' : 'Sign In to Ask AI'}
+                        <ChevronRight className="size-4" />
+                      </Button>
+                    </div>
+                  </CardContent>
+                </Card>
+              </div>
             )}
 
             <div className="grid grid-cols-3 gap-3">
@@ -602,8 +643,7 @@ export function DiseaseScanPage() {
                 [Droplets, 'Water at roots'],
                 [Wind, 'Improve airflow'],
                 [Sun, 'Use good light'],
-                [Scissors, 'Clean pruning'],
-              ].slice(0, 3).map(([Icon, label]) => {
+              ].map(([Icon, label]) => {
                 const FeatureIcon = Icon as typeof Droplets;
                 return (
                   <div key={String(label)} className="rounded-xl border bg-card px-2 py-3 text-center">

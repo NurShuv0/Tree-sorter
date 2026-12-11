@@ -97,42 +97,26 @@ export function getWeatherCareTip(plant: Plant, weather: WeatherData): string {
   return plant.careInstructions;
 }
 
-// Mock weather data generator for demo
-export function getMockWeather(): WeatherData {
-  const currentMonth = new Date().getMonth();
-  let season: 'spring' | 'summer' | 'monsoon' | 'winter';
-  let temperature: number;
-  let humidity: number;
-  let condition: 'sunny' | 'cloudy' | 'rainy' | 'stormy';
+/** Season for a 0-indexed month, tuned for the South Asian (Bangladesh) climate. */
+export function getSeason(month: number): WeatherData['season'] {
+  if (month >= 2 && month <= 4) return 'summer'; // Mar–May
+  if (month >= 5 && month <= 9) return 'monsoon'; // Jun–Oct
+  return 'winter'; // Nov–Feb
+}
 
-  // Determine season based on month (Bangladesh/South Asian climate)
-  if (currentMonth >= 2 && currentMonth <= 4) {
-    season = 'summer';
-    temperature = 32 + Math.random() * 6; // 32-38°C
-    humidity = 60 + Math.random() * 20;
-    condition = 'sunny';
-  } else if (currentMonth >= 5 && currentMonth <= 8) {
-    season = 'monsoon';
-    temperature = 28 + Math.random() * 4; // 28-32°C
-    humidity = 75 + Math.random() * 20;
-    condition = Math.random() > 0.5 ? 'rainy' : 'cloudy';
-  } else if (currentMonth >= 9 && currentMonth <= 10) {
-    season = 'winter';
-    temperature = 20 + Math.random() * 5; // 20-25°C
-    humidity = 50 + Math.random() * 20;
-    condition = 'sunny';
-  } else {
-    season = 'winter';
-    temperature = 15 + Math.random() * 8; // 15-23°C
-    humidity = 40 + Math.random() * 20;
-    condition = 'cloudy';
-  }
-
-  return {
-    temperature: Math.round(temperature),
-    humidity: Math.round(humidity),
-    condition,
-    location: 'Your Location',
-    season
+/**
+ * Typical conditions for the current season. Used when live weather is not
+ * available (e.g. location access not yet granted). Deterministic, so the
+ * values stay stable across re-renders.
+ */
+export function getSeasonalWeatherEstimate(date: Date = new Date()): WeatherData {
+  const season = getSeason(date.getMonth());
+  const typical: Record<WeatherData['season'], Omit<WeatherData, 'location' | 'season'>> = {
+    summer: { temperature: 34, humidity: 70, condition: 'sunny' },
+    monsoon: { temperature: 30, humidity: 85, condition: 'rainy' },
+    winter: { temperature: 20, humidity: 55, condition: 'sunny' },
+    spring: { temperature: 25, humidity: 60, condition: 'sunny' },
   };
+
+  return { ...typical[season], location: 'Seasonal estimate', season };
 }

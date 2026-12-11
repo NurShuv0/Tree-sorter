@@ -3,6 +3,8 @@ REST API views for the Garden app.
 Serves plant data directly from the MySQL database.
 """
 
+import logging
+
 from rest_framework import status
 from rest_framework.parsers import MultiPartParser
 from rest_framework.permissions import AllowAny
@@ -10,9 +12,11 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from .disease_classifier import predict
+from .disease_classifier import get_status, predict, warm_up_async
 from .disease_labels import get_label
 from .models import Plant, PlantCompanion
+
+logger = logging.getLogger(__name__)
 
 
 class PlantListView(APIView):
@@ -65,15 +69,26 @@ class PlantDetailView(APIView):
 
 class DiseaseScanView(APIView):
     """
+    GET  /api/garden/disease-scan/
+    Public endpoint. Reports classifier status ('loading' | 'ready' | 'error')
+    and starts loading the model in the background if it is not loaded yet.
+
     POST /api/garden/disease-scan/
-    Public endpoint. Accepts a multipart image upload and returns
-    an EfficientNetB3 disease classification result.
+    Public endpoint (no login required). Accepts a multipart image upload and
+    returns an EfficientNetB3 disease classification result.
 
     Form field: image (file)
     """
 
     permission_classes = [AllowAny]
+    # Public endpoint: ignore any Authorization header so a stale/expired
+    # token in the browser can never turn a guest scan into a 401.
+    authentication_classes: list = []
     parser_classes = [MultiPartParser]
+
+    def get(self, request: Request) -> Response:
+        warm_up_async()
+        return Response({"success": True, **get_status()})
 
     def post(self, request: Request) -> Response:
         image_file = request.FILES.get("image")
@@ -100,14 +115,21 @@ class DiseaseScanView(APIView):
         try:
             image_bytes = image_file.read()
             prediction = predict(image_bytes)
+        except ValueError as exc:
+            # Unreadable / corrupt image data.
+            return Response(
+                {"success": False, "message": str(exc)},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
         except RuntimeError as exc:
             return Response(
                 {"success": False, "message": str(exc)},
                 status=status.HTTP_503_SERVICE_UNAVAILABLE,
             )
-        except Exception as exc:  # noqa: BLE001
+        except Exception:  # noqa: BLE001
+            logger.exception("Disease scan inference failed")
             return Response(
-                {"success": False, "message": f"Inference error: {exc}"},
+                {"success": False, "message": "The disease scan failed unexpectedly. Please try another photo."},
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR,
             )
 

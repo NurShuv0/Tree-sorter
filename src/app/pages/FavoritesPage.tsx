@@ -1,12 +1,13 @@
 import { useState, useEffect } from 'react';
 import { PlantCard } from '../components/PlantCard';
 import { EmptyState } from '../components/EmptyState';
-import { plants } from '../../data/plants';
+import { usePlants } from '../../lib/usePlants';
 import { getFavorites, toggleFavorite } from '../../lib/favorites';
 import { toast } from 'sonner';
 
 export function FavoritesPage() {
   const [favorites, setFavorites] = useState<number[]>([]);
+  const { plants, isLoading } = usePlants();
 
   useEffect(() => {
     setFavorites(getFavorites());
@@ -19,6 +20,9 @@ export function FavoritesPage() {
   };
 
   const favoritePlants = plants.filter((plant) => favorites.includes(plant.id));
+  // Some favourites may only exist in the full API catalogue — wait for it
+  // before claiming the list is empty or incomplete.
+  const isResolving = isLoading && favoritePlants.length < favorites.length;
 
   return (
     <div className="min-h-screen bg-background">
@@ -27,14 +31,16 @@ export function FavoritesPage() {
         <div className="mb-8">
           <h1 className="text-4xl font-bold mb-2 text-foreground">My Favorites</h1>
           <p className="text-muted-foreground">
-            {favoritePlants.length > 0
+            {isResolving
+              ? 'Loading your favourites…'
+              : favoritePlants.length > 0
               ? `You have ${favoritePlants.length} favorite ${favoritePlants.length === 1 ? 'plant' : 'plants'}`
               : 'No favorites yet'}
           </p>
         </div>
 
         {/* Favorites Grid */}
-        {favoritePlants.length > 0 ? (
+        {isResolving ? null : favoritePlants.length > 0 ? (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
             {favoritePlants.map((plant) => (
               <PlantCard

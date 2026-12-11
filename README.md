@@ -12,7 +12,7 @@ A full-stack intelligent plant management application featuring a **live AI chat
 | **UI Components** | Radix UI, Lucide React, Sonner, Motion |
 | **Routing** | React Router v7 |
 | **AI Chat API** | Node.js, Express 5 — **Groq (Llama 3.3 70B)** / Gemini / Ollama |
-| **Disease Classifier** | TensorFlow.js (`tfjs` + `tfjs-tflite`), EfficientNetV2B0 TFLite — 100% on-device WASM |
+| **Disease Classifier** | TensorFlow / Keras EfficientNetB3, served by the Django API |
 | **Weather** | Open-Meteo API (free, no key) + Browser Geolocation + OpenStreetMap Nominatim |
 | **Django API** | Python 3.10+, Django 4.2, Django REST Framework |
 | **Auth** | JWT (`djangorestframework-simplejwt`) |
@@ -23,7 +23,7 @@ A full-stack intelligent plant management application featuring a **live AI chat
 ## ✨ Features
 
 - 🤖 **AI Tree Guide Chatbot** — Powered by **Groq Llama 3.3 70B** (free) with smart local knowledge fallback
-- 🔬 **On-Device Disease Scanner** — 38 disease/health classes across 14 plant species, runs entirely in the browser (no uploads)
+- 🔬 **Disease Scanner** — 38 disease/health classes across 14 plant species; open to everyone, no account required
 - 🌤️ **Live Weather** — Real GPS-based weather (temperature, humidity, condition) with city name and plant recommendations
 - 🌿 **Plant Catalog** — Filterable/searchable plant database with care instructions and favorites
 - 🔐 **Full Auth System** — Register, login, JWT refresh, password reset with email
@@ -239,14 +239,20 @@ The Express server at port 5000 supports three AI providers selectable via `AI_P
 
 ---
 
-## 9. Plant Disease Classifier (On-Device WASM)
+## 9. Plant Disease Classifier
 
-The disease scanner runs **100% in the browser** using WebAssembly — no photos are ever uploaded.
+The disease scanner is **public — no login required**. Photos are resized in the browser (longest side 1024 px) and sent to the Django API, which runs the classifier and does not store the image.
 
-- **Model**: EfficientNetV2B0 TFLite (`public/plant_disease_classifier_float32.tflite`)
+- **Model**: EfficientNetB3 Keras model (`public/efficientnet_b3_classifier.keras`), class names in `public/class_names.json`
 - **38 disease/health classes** across 14 plant species (Apple, Tomato, Potato, Corn, Grape, Pepper, Peach, Cherry, Strawberry, Blueberry, Raspberry, Squash, Soybean, Orange)
-- **Per-diagnosis output**: Confidence %, severity rating, visual symptoms, 5-step care plan, prevention tips
-- **WASM headers**: Dev server configured with `Cross-Origin-Opener-Policy` (COOP) and `Cross-Origin-Embedder-Policy` (COEP) in `vite.config.ts` for multi-threading support
+- **Per-diagnosis output**: Severity rating, visual symptoms, care steps, prevention tips, other possible conditions
+
+| Method | Endpoint | Auth | Description |
+|---|---|---|---|
+| GET | `/api/garden/disease-scan/` | No | Model status (`loading` / `ready` / `error`); starts loading the model in the background |
+| POST | `/api/garden/disease-scan/` | No | Multipart field `image` (JPEG/PNG/WEBP, ≤ 15 MB) → diagnosis |
+
+The scan page calls the GET endpoint when it opens, so the model (≈ 8 s to load) is usually ready before the first scan.
 
 ---
 
@@ -275,7 +281,7 @@ npm run test
 
 ```powershell
 npm run django:test
-# or: backend\.venv\Scripts\python.exe backend\manage.py test accounts
+# or: backend\.venv\Scripts\python.exe backend\manage.py test accounts garden
 ```
 
 ---

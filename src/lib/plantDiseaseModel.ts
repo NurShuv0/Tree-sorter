@@ -2,9 +2,10 @@
  * plantDiseaseModel.ts
  *
  * Client-side wrapper for the server-side EfficientNetB3 plant disease
- * classifier. Inference is now performed on the Django backend via
- *   POST /api/garden/disease-scan/
+ * classifier. Inference is performed on the Django backend via
+ *   POST /api/garden/disease-scan/   (public — no login required)
  * which runs the model from public/efficientnet_b3_classifier.keras.
+ * GET on the same URL reports model status and warms the model up.
  *
  * Usage:
  *   const result = await classifyImage(canvas, symptoms, treeName);
@@ -32,45 +33,77 @@ export interface ClassifyResult {
 
 const DISEASE_SCAN_URL = '/api/garden/disease-scan/';
 
-// ── Canvas → Blob helper ────────────────────────────────────────────────────
+// ── Image → JPEG Blob helper ─────────────────────────────────────────────────
+
+/**
+ * Longest side (px) of the image sent to the server. The model works on
+ * 300×300 input, so anything larger only slows the upload down.
+ */
+const MAX_UPLOAD_DIMENSION = 1024;
 
 function canvasToBlob(canvas: HTMLCanvasElement): Promise<Blob> {
   return new Promise((resolve, reject) => {
     canvas.toBlob((blob) => {
       if (blob) resolve(blob);
-      else reject(new Error('Canvas toBlob() returned null — canvas may be empty or tainted.'));
+      else reject(new Error('Could not read the selected image. Please try a different photo.'));
     }, 'image/jpeg', 0.92);
   });
 }
 
-// ── Image → Blob helper ──────────────────────────────────────────────────────
-
+/** Draw any image source onto a canvas, downscaled so its longest side ≤ MAX_UPLOAD_DIMENSION. */
 async function sourceToBlob(
   source: HTMLImageElement | HTMLCanvasElement | ImageData,
 ): Promise<Blob> {
-  if (source instanceof HTMLCanvasElement) {
-    return canvasToBlob(source);
-  }
+  let width: number;
+  let height: number;
+  let drawable: CanvasImageSource;
 
-  // HTMLImageElement — draw onto a temporary canvas first
   if (source instanceof HTMLImageElement) {
-    const canvas = document.createElement('canvas');
-    canvas.width = source.naturalWidth || source.width || 300;
-    canvas.height = source.naturalHeight || source.height || 300;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) throw new Error('Canvas 2D context unavailable');
-    ctx.drawImage(source, 0, 0);
-    return canvasToBlob(canvas);
+    width = source.naturalWidth || source.width;
+    height = source.naturalHeight || source.height;
+    drawable = source;
+  } else if (source instanceof HTMLCanvasElement) {
+    width = source.width;
+    height = source.height;
+    drawable = source;
+  } else {
+    drawable = await createImageBitmap(source);
+    width = source.width;
+    height = source.height;
   }
 
-  // ImageData — draw onto a temporary canvas
+  if (!width || !height) {
+    throw new Error('The selected image appears to be empty. Please try a different photo.');
+  }
+
+  const scale = Math.min(1, MAX_UPLOAD_DIMENSION / Math.max(width, height));
   const canvas = document.createElement('canvas');
-  canvas.width = source.width;
-  canvas.height = source.height;
+  canvas.width = Math.max(1, Math.round(width * scale));
+  canvas.height = Math.max(1, Math.round(height * scale));
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('Canvas 2D context unavailable');
-  ctx.putImageData(source, 0, 0);
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(drawable, 0, 0, canvas.width, canvas.height);
   return canvasToBlob(canvas);
+}
+
+// ── Error helpers ────────────────────────────────────────────────────────────
+
+const SERVICE_UNREACHABLE =
+  'The disease analysis service is not reachable. Make sure the Django backend is running on port 8000.';
+
+/** Extract a useful message from a failed response (JSON from Django, or a proxy error page). */
+async function readErrorMessage(response: Response): Promise<string> {
+  try {
+    const body = await response.json();
+    if (body?.message) return body.message;
+  } catch {
+    // Not JSON — typically the dev-server proxy failing to reach Django.
+  }
+  if (response.status === 502 || response.status === 503 || response.status === 504 || response.status === 500) {
+    return SERVICE_UNREACHABLE;
+  }
+  return `Server error (HTTP ${response.status})`;
 }
 
 // ── Classifier ───────────────────────────────────────────────────────────────
@@ -89,27 +122,25 @@ export async function classifyImage(
 ): Promise<ClassifyResult> {
   const startMs = performance.now();
 
-  // Convert image source to a JPEG blob
+  // Convert image source to a (downscaled) JPEG blob
   const blob = await sourceToBlob(source);
 
   // Build multipart form data
   const formData = new FormData();
   formData.append('image', blob, 'scan.jpg');
 
-  const response = await fetch(DISEASE_SCAN_URL, {
-    method: 'POST',
-    body: formData,
-  });
+  let response: Response;
+  try {
+    response = await fetch(DISEASE_SCAN_URL, {
+      method: 'POST',
+      body: formData,
+    });
+  } catch {
+    throw new Error(SERVICE_UNREACHABLE);
+  }
 
   if (!response.ok) {
-    let message = `Server error (HTTP ${response.status})`;
-    try {
-      const body = await response.json();
-      if (body?.message) message = body.message;
-    } catch {
-      // ignore parse error
-    }
-    throw new Error(message);
+    throw new Error(await readErrorMessage(response));
   }
 
   const data = await response.json();
@@ -136,22 +167,32 @@ export async function classifyImage(
   };
 }
 
-/**
- * No-op — model loading now happens lazily on the server.
- * Kept for compatibility with DiseaseScanPage which calls preloadModel() on mount.
- */
-export function preloadModel(): void {
-  // Server handles model loading; nothing to do in the browser.
-}
+export type ModelStatus =
+  | { status: 'loading' }
+  | { status: 'ready' }
+  | { status: 'error'; message: string };
 
 /**
- * Alias kept for backwards compatibility (was used in fallback path).
- * Now delegates to classifyImage.
+ * Ask the backend whether the classifier is loaded. The request also starts
+ * loading the model in the background, so the first scan is faster.
  */
-export function fallbackClassifyImage(
-  source: HTMLImageElement | HTMLCanvasElement | ImageData,
-  symptoms: string[] = [],
-  treeName: string = '',
-): Promise<ClassifyResult> {
-  return classifyImage(source, symptoms, treeName);
+export async function getModelStatus(signal?: AbortSignal): Promise<ModelStatus> {
+  let response: Response;
+  try {
+    response = await fetch(DISEASE_SCAN_URL, { method: 'GET', signal });
+  } catch (err) {
+    if ((err as Error)?.name === 'AbortError') throw err;
+    return { status: 'error', message: SERVICE_UNREACHABLE };
+  }
+
+  if (!response.ok) {
+    return { status: 'error', message: await readErrorMessage(response) };
+  }
+
+  const data = await response.json().catch(() => null);
+  if (data?.status === 'ready') return { status: 'ready' };
+  if (data?.status === 'error') {
+    return { status: 'error', message: data.message ?? 'The disease classifier failed to load.' };
+  }
+  return { status: 'loading' };
 }

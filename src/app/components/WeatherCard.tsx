@@ -1,12 +1,15 @@
-import { Cloud, CloudRain, CloudSnow, Sun, MapPin, Droplets, Thermometer } from 'lucide-react';
+import { Link } from 'react-router';
+import { Cloud, CloudRain, CloudSnow, Sun, MapPin, Droplets, Thermometer, LocateFixed } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
 import { WeatherData } from '../../lib/recommendations';
 
 interface WeatherCardProps {
   weather: WeatherData;
+  /** True when showing typical seasonal values instead of live readings. */
+  isEstimate?: boolean;
 }
 
-export function WeatherCard({ weather }: WeatherCardProps) {
+export function WeatherCard({ weather, isEstimate = false }: WeatherCardProps) {
   const getWeatherIcon = () => {
     switch (weather.condition) {
       case 'sunny':
@@ -40,9 +43,20 @@ export function WeatherCard({ weather }: WeatherCardProps) {
   return (
     <Card className="border-2 hover:border-primary/50 transition-colors">
       <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-base">
-          <MapPin className="size-4 text-primary" />
-          {weather.location}
+        <CardTitle className="flex flex-wrap items-center justify-between gap-2 text-base">
+          <span className="flex items-center gap-2">
+            <MapPin className="size-4 text-primary" />
+            {weather.location}
+          </span>
+          {isEstimate && (
+            <Link
+              to="/weather"
+              className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
+            >
+              <LocateFixed className="size-3.5" />
+              Use live weather
+            </Link>
+          )}
         </CardTitle>
       </CardHeader>
       <CardContent>

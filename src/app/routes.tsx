@@ -42,6 +42,8 @@ export const router = createBrowserRouter([
       { path: '/plants', element: <PlantsPage /> },
       { path: '/plants/:id', element: <PlantDetailsPage /> },
       { path: '/weather', element: <WeatherPage /> },
+      // Disease scanning is open to guests — no account needed to check a plant.
+      { path: '/disease-scan', element: <DiseaseScanPage /> },
 
       // Password reset is accessible regardless of auth state (follow a link).
       { path: '/forgot-password', element: <ForgotPasswordPage /> },
@@ -53,7 +55,6 @@ export const router = createBrowserRouter([
         children: [
           { path: '/favorites', element: <FavoritesPage /> },
           { path: '/tree-assistant', element: <TreeAssistantPage /> },
-          { path: '/disease-scan', element: <DiseaseScanPage /> },
           { path: '/profile', element: <ProfilePage /> },
         ],
       },

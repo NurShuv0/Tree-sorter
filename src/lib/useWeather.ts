@@ -1,18 +1,10 @@
 import { useState, useEffect } from 'react';
-import { WeatherData } from './recommendations';
+import { WeatherData, getSeason } from './recommendations';
 
 export interface WeatherState {
   weather: WeatherData | null;
   loading: boolean;
   error: string | null;
-}
-
-// Derive season from month adjusted for South Asian (Bangladesh) climate
-function getSeason(month: number): WeatherData['season'] {
-  if (month >= 2 && month <= 4) return 'summer';
-  if (month >= 5 && month <= 9) return 'monsoon';
-  if (month >= 10 && month <= 11) return 'winter';
-  return 'winter'; // Dec-Jan
 }
 
 // Derive condition from WMO weather interpretation codes
@@ -48,7 +40,31 @@ async function getCityName(lat: number, lon: number): Promise<string> {
   }
 }
 
-export function useWeather(): WeatherState {
+/**
+ * Whether the user has already granted location access. Resolves false when
+ * the Permissions API is unavailable, so callers fall back gracefully.
+ */
+async function hasGeolocationPermission(): Promise<boolean> {
+  try {
+    if (!navigator.permissions?.query) return false;
+    const status = await navigator.permissions.query({ name: 'geolocation' });
+    return status.state === 'granted';
+  } catch {
+    return false;
+  }
+}
+
+interface UseWeatherOptions {
+  /**
+   * When false, live weather is only fetched if location access was already
+   * granted — the browser permission prompt is never triggered. Useful for
+   * pages (like Home) where a prompt on first visit would be intrusive.
+   * Defaults to true.
+   */
+  requestPermission?: boolean;
+}
+
+export function useWeather({ requestPermission = true }: UseWeatherOptions = {}): WeatherState {
   const [state, setState] = useState<WeatherState>({
     weather: null,
     loading: true,
@@ -56,12 +72,17 @@ export function useWeather(): WeatherState {
   });
 
   useEffect(() => {
+    let cancelled = false;
+    const update = (next: WeatherState) => {
+      if (!cancelled) setState(next);
+    };
+
     if (!navigator.geolocation) {
-      setState({ weather: null, loading: false, error: 'Geolocation is not supported by your browser.' });
+      update({ weather: null, loading: false, error: 'Geolocation is not supported by your browser.' });
       return;
     }
 
-    navigator.geolocation.getCurrentPosition(
+    const locate = () => navigator.geolocation.getCurrentPosition(
       async (position) => {
         const { latitude, longitude } = position.coords;
         try {
@@ -83,24 +104,37 @@ export function useWeather(): WeatherState {
           const season = getSeason(month);
           const location = await getCityName(latitude, longitude);
 
-          setState({
+          update({
             weather: { temperature, humidity, condition, location, season },
             loading: false,
             error: null,
           });
-        } catch (err: any) {
-          setState({ weather: null, loading: false, error: 'Could not fetch live weather data. Please try again.' });
+        } catch {
+          update({ weather: null, loading: false, error: 'Could not fetch live weather data. Please try again.' });
         }
       },
       (err) => {
         let message = 'Location access denied.';
         if (err.code === err.TIMEOUT) message = 'Location request timed out.';
         if (err.code === err.POSITION_UNAVAILABLE) message = 'Location unavailable.';
-        setState({ weather: null, loading: false, error: message });
+        update({ weather: null, loading: false, error: message });
       },
       { timeout: 10000, maximumAge: 300000 }
     );
-  }, []);
+
+    if (requestPermission) {
+      locate();
+    } else {
+      hasGeolocationPermission().then((granted) => {
+        if (granted) locate();
+        else update({ weather: null, loading: false, error: null });
+      });
+    }
+
+    return () => {
+      cancelled = true;
+    };
+  }, [requestPermission]);
 
   return state;
 }
