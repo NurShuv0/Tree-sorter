@@ -1,12 +1,17 @@
 import { useEffect, useState } from 'react';
 import { plants as bundledPlants, type Plant } from '../data/plants';
 
-const DJANGO_API_URL = (import.meta.env.VITE_DJANGO_API_URL as string) || 'http://localhost:8000/api';
+export const DJANGO_API_URL =
+  (import.meta.env.VITE_DJANGO_API_URL as string | undefined)?.replace(/\/+$/, '') ||
+  (import.meta.env.DEV ? 'http://localhost:8000/api' : '');
 
 // One request per page load, shared by every component that needs the catalogue.
 let catalogPromise: Promise<Plant[]> | null = null;
 
 function loadCatalog(): Promise<Plant[]> {
+  if (!DJANGO_API_URL) {
+    return Promise.resolve(bundledPlants);
+  }
   if (!catalogPromise) {
     catalogPromise = fetch(`${DJANGO_API_URL}/garden/plants/`)
       .then((res) => (res.ok ? res.json() : Promise.reject(new Error(`HTTP ${res.status}`))))

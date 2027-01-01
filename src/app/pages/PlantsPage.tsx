@@ -15,17 +15,15 @@ import { PlantCard } from '../components/PlantCard';
 import { FilterSidebar } from '../components/FilterSidebar';
 import { EmptyState } from '../components/EmptyState';
 import { getFavorites, toggleFavorite } from '../../lib/favorites';
+import { usePlants } from '../../lib/usePlants';
 import { toast } from 'sonner';
-
-const DJANGO_API_URL = (import.meta.env.VITE_DJANGO_API_URL as string) || 'http://localhost:8000/api';
 
 type SortOption = 'recommended' | 'beginner' | 'fast' | 'low-maintenance';
 
 export function PlantsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [favorites, setFavorites] = useState<number[]>([]);
-  const [plants, setPlants] = useState<any[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const { plants, isLoading } = usePlants();
   const [searchQuery, setSearchQuery] = useState(searchParams.get('search') || '');
   const [sortBy, setSortBy] = useState<SortOption>('recommended');
   const [filters, setFilters] = useState({
@@ -35,22 +33,6 @@ export function PlantsPage() {
     soilTypes: [],
     difficulties: searchParams.get('difficulty') ? [searchParams.get('difficulty')!] : [],
   });
-
-  // Fetch plants from Django API on mount
-  useEffect(() => {
-    setIsLoading(true);
-    fetch(`${DJANGO_API_URL}/garden/plants/`)
-      .then((res) => res.json())
-      .then((data) => {
-        if (data.success) {
-          setPlants(data.plants);
-        } else {
-          toast.error('Failed to load plants.');
-        }
-      })
-      .catch(() => toast.error('Could not connect to the plants API.'))
-      .finally(() => setIsLoading(false));
-  }, []);
 
   useEffect(() => {
     setFavorites(getFavorites());

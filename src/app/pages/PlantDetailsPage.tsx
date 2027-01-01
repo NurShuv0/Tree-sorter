@@ -19,32 +19,46 @@ import { Badge } from '../components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card';
 import { Separator } from '../components/ui/separator';
 import { getFavorites, toggleFavorite } from '../../lib/favorites';
+import { DJANGO_API_URL } from '../../lib/usePlants';
+import { plants as bundledPlants, type Plant } from '../../data/plants';
 import { toast } from 'sonner';
 import { motion } from 'motion/react';
-
-const DJANGO_API_URL = (import.meta.env.VITE_DJANGO_API_URL as string) || 'http://localhost:8000/api';
 
 export function PlantDetailsPage() {
   const { id } = useParams<{ id: string }>();
   const [favorites, setFavorites] = useState<number[]>([]);
-  const [plant, setPlant] = useState<any | null>(null);
+  const [plant, setPlant] = useState<Plant | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
-  // Fetch plant from Django API
+  // Fetch plant from Django API, falling back to bundled data when unavailable
   useEffect(() => {
     if (!id) return;
+    let cancelled = false;
+    const bundledMatch = bundledPlants.find((p) => String(p.id) === id) ?? null;
+
+    if (!DJANGO_API_URL) {
+      setPlant(bundledMatch);
+      setIsLoading(false);
+      return;
+    }
+
     setIsLoading(true);
     fetch(`${DJANGO_API_URL}/garden/plants/${id}/`)
-      .then((res) => res.json())
+      .then((res) => (res.ok ? res.json() : Promise.reject(new Error(`HTTP ${res.status}`))))
       .then((data) => {
-        if (data.success) {
-          setPlant(data.plant);
-        } else {
-          setPlant(null);
-        }
+        if (cancelled) return;
+        setPlant(data?.success ? data.plant : bundledMatch);
       })
-      .catch(() => toast.error('Could not load plant details.'))
-      .finally(() => setIsLoading(false));
+      .catch(() => {
+        if (!cancelled) setPlant(bundledMatch);
+      })
+      .finally(() => {
+        if (!cancelled) setIsLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
   }, [id]);
 
   useEffect(() => {
