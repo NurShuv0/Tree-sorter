@@ -1,6 +1,5 @@
 import { Link } from 'react-router';
 import {
-  Leaf,
   Bot,
   ScanSearch,
   CloudSun,
@@ -11,6 +10,7 @@ import {
   Mail,
   MapPin,
 } from 'lucide-react';
+import { TreeBrand } from './brand/TreeLogo';
 
 // ── Navigation columns ────────────────────────────────────────────────────────
 
@@ -72,13 +72,10 @@ export function Footer() {
             {/* Logo */}
             <Link
               to="/"
-              className="flex items-center gap-2.5 w-fit group"
+              className="flex items-center w-fit group"
               aria-label="Tree++ home"
             >
-              <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary transition-transform duration-300 group-hover:scale-110">
-                <Leaf className="size-6 text-primary-foreground" />
-              </div>
-              <span className="text-xl font-semibold text-foreground">Tree++</span>
+              <TreeBrand size="md" />
             </Link>
 
             {/* Tagline */}

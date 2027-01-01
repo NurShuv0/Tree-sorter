@@ -1,24 +1,26 @@
 import { useState, useEffect, useMemo } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { Search, Sprout, ArrowRight, Bot, ScanSearch } from 'lucide-react';
+import { Search, ArrowRight, Bot, ScanSearch, Sparkles, Stethoscope } from 'lucide-react';
 import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
 import { PlantCard } from '../components/PlantCard';
 import { WeatherCard } from '../components/WeatherCard';
 import { CategoryCard } from '../components/CategoryCard';
 import { DailyTip } from '../components/DailyTip';
+import { BotanicalHero3D } from '../components/home/BotanicalHero3D';
 import { usePlants } from '../../lib/usePlants';
 import { getSeasonalWeatherEstimate } from '../../lib/recommendations';
 import { useWeather } from '../../lib/useWeather';
 import { getFavorites, toggleFavorite } from '../../lib/favorites';
 import { toast } from 'sonner';
-import { motion } from 'motion/react';
+import { motion, useReducedMotion } from 'motion/react';
 
 export function HomePage() {
   const [favorites, setFavorites] = useState<number[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const navigate = useNavigate();
   const { plants } = usePlants();
+  const shouldReduceMotion = useReducedMotion();
 
   // Live weather only if location access was already granted (no prompt on the
   // landing page); otherwise show typical values for the current season.
@@ -56,69 +58,162 @@ export function HomePage() {
   return (
     <div className="min-h-screen">
       {/* Hero Section */}
-      <section className="relative bg-gradient-to-br from-primary/10 via-secondary/5 to-background py-20 overflow-hidden">
-        <div className="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjAiIGhlaWdodD0iNjAiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PGRlZnM+PHBhdHRlcm4gaWQ9ImdyaWQiIHdpZHRoPSI2MCIgaGVpZ2h0PSI2MCIgcGF0dGVyblVuaXRzPSJ1c2VyU3BhY2VPblVzZSI+PHBhdGggZD0iTSAxMCAwIEwgMCAwIDAgMTAiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzJFN0QzMiIgc3Ryb2tlLW9wYWNpdHk9IjAuMDUiIHN0cm9rZS13aWR0aD0iMSIvPjwvcGF0dGVybj48L2RlZnM+PHJlY3Qgd2lkdGg9IjEwMCUiIGhlaWdodD0iMTAwJSIgZmlsbD0idXJsKCNncmlkKSIvPjwvc3ZnPg==')] opacity-50"></div>
-        
-        <div className="container mx-auto px-4 relative z-10">
-          <motion.div
-            initial={{ opacity: 0, y: 30 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6 }}
-            className="text-center max-w-4xl mx-auto"
-          >
-            <div className="inline-flex items-center gap-2 bg-primary/10 px-4 py-2 rounded-full mb-6">
-              <Sprout className="size-5 text-primary" />
-              <span className="text-sm font-medium text-primary">Tree++ Made Easy</span>
-            </div>
-            
-            <h1 className="text-5xl md:text-6xl font-bold mb-6 text-foreground">
-              Find the Perfect Plant
-              <br />
-              <span className="text-primary">for Your Garden</span>
-            </h1>
-            
-            <p className="text-lg text-muted-foreground mb-8 max-w-2xl mx-auto">
-              Discover the best plants based on season, weather, sunlight, water needs, and care difficulty.
-              Start your gardening journey today!
-            </p>
+      <section className="relative overflow-hidden border-b border-border/60 bg-gradient-to-b from-[#FFFFFF] via-[#F5FAF5] to-[#ECF6EE] dark:from-[#0D1B14] dark:via-[#102219] dark:to-[#0D1B14]">
+        {/* Ambient architectural glow */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-24 -top-24 size-[540px] rounded-full bg-[radial-gradient(circle,rgba(99,183,122,0.18)_0%,rgba(33,140,82,0.06)_48%,transparent_72%)] blur-2xl"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -bottom-32 -left-24 size-[420px] rounded-full bg-[radial-gradient(circle,rgba(33,140,82,0.10)_0%,transparent_70%)] blur-2xl"
+        />
+        {/* Subtle grid texture */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 opacity-[0.45] dark:opacity-[0.18]"
+          style={{
+            backgroundImage:
+              'linear-gradient(to right, rgba(18, 61, 42, 0.04) 1px, transparent 1px), linear-gradient(to bottom, rgba(18, 61, 42, 0.04) 1px, transparent 1px)',
+            backgroundSize: '48px 48px',
+            maskImage: 'radial-gradient(ellipse 80% 75% at 50% 45%, black 35%, transparent 100%)',
+            WebkitMaskImage:
+              'radial-gradient(ellipse 80% 75% at 50% 45%, black 35%, transparent 100%)',
+          }}
+        />
 
-            {/* Search Bar */}
-            <form onSubmit={handleSearch} className="max-w-2xl mx-auto mb-6">
-              <div className="flex gap-2">
-                <div className="relative flex-1">
-                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-5 text-muted-foreground" />
-                  <Input
-                    type="text"
-                    placeholder="Search for plants..."
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    className="pl-10 h-12 text-base bg-white dark:bg-card"
-                  />
-                </div>
-                <Button type="submit" size="lg" className="h-12 px-8">
-                  Search
-                </Button>
-              </div>
-            </form>
+        <div className="container relative z-10 mx-auto px-4 py-12 sm:py-16 lg:py-20">
+          <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-8">
+            {/* Left column — Messaging & CTAs */}
+            <motion.div
+              initial={shouldReduceMotion ? { opacity: 1 } : { opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
+              className="flex flex-col items-center text-center lg:col-span-6 lg:items-start lg:text-left"
+            >
+              {/* AI Badge */}
+              <motion.div
+                initial={shouldReduceMotion ? { opacity: 1 } : { opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.5, delay: 0.05 }}
+                className="mb-6 inline-flex items-center gap-2 rounded-full border border-primary/20 bg-white/80 dark:bg-card/75 px-3.5 py-1.5 text-xs font-semibold tracking-wide text-[#123D2A] dark:text-[#8DE0A3] shadow-[0_4px_14px_rgba(18,61,42,0.06)] backdrop-blur-sm"
+              >
+                <Sparkles className="size-3.5 text-primary" />
+                <span>AI-Powered Plant Intelligence</span>
+              </motion.div>
 
-            <div className="flex flex-wrap gap-4 justify-center">
-              <Link to="/plants">
-                <Button size="lg" variant="default">
-                  Explore Plants
-                  <ArrowRight className="ml-2 size-4" />
+              {/* Main Heading */}
+              <motion.h1
+                initial={shouldReduceMotion ? { opacity: 1 } : { opacity: 0, y: 16 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.6, delay: 0.12 }}
+                className="text-4xl font-extrabold leading-[1.08] tracking-[-0.03em] text-[#172B21] dark:text-[#F0F7F2] sm:text-5xl xl:text-[3.65rem]"
+              >
+                Grow Smarter.
+                <br />
+                <span className="bg-gradient-to-r from-[#123D2A] via-[#218C52] to-[#4DAE6E] dark:from-[#9AE6AF] dark:via-[#63B77A] dark:to-[#B5F0C5] bg-clip-text text-transparent">
+                  Let Nature Thrive.
+                </span>
+              </motion.h1>
+
+              {/* Supporting Description */}
+              <motion.p
+                initial={shouldReduceMotion ? { opacity: 1 } : { opacity: 0, y: 14 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.6, delay: 0.2 }}
+                className="mt-5 max-w-xl text-base leading-relaxed text-muted-foreground sm:text-lg"
+              >
+                Your intelligent plant companion for discovering plants, diagnosing diseases,
+                and providing personalized care with the power of AI.
+              </motion.p>
+
+              {/* CTAs */}
+              <motion.div
+                initial={shouldReduceMotion ? { opacity: 1 } : { opacity: 0, y: 14 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.6, delay: 0.28 }}
+                className="mt-8 flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:items-center"
+              >
+                <Button
+                  asChild
+                  size="lg"
+                  className="h-12 rounded-xl bg-gradient-to-r from-[#123D2A] to-[#218C52] hover:from-[#0E3122] hover:to-[#1C7946] dark:from-[#63B77A] dark:to-[#4DA265] dark:text-[#0D1B14] px-7 text-sm font-semibold text-white shadow-[0_10px_26px_rgba(33,140,82,0.28)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_14px_30px_rgba(33,140,82,0.34)]"
+                >
+                  <Link to="/plants">
+                    Explore Plants
+                    <ArrowRight className="ml-2 size-4" />
+                  </Link>
                 </Button>
-              </Link>
-              <Link to="/weather">
-                <Button size="lg" variant="outline">
-                  Weather Suggestions
+
+                <Button
+                  asChild
+                  size="lg"
+                  variant="outline"
+                  className="h-12 rounded-xl border-primary/25 bg-white/80 dark:bg-card/70 px-6 text-sm font-semibold text-[#123D2A] dark:text-[#EDF6F0] shadow-xs backdrop-blur-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/45 hover:bg-white dark:hover:bg-card"
+                >
+                  <Link to="/disease-scan">
+                    <Stethoscope className="mr-2 size-4 text-primary" />
+                    Try AI Plant Doctor
+                  </Link>
                 </Button>
-              </Link>
+              </motion.div>
+
+              {/* Trust Indicator */}
+              <motion.div
+                initial={shouldReduceMotion ? { opacity: 1 } : { opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ duration: 0.7, delay: 0.4 }}
+                className="mt-8 flex flex-wrap items-center justify-center gap-x-3 gap-y-2 border-t border-border/70 pt-5 text-xs font-medium text-muted-foreground sm:text-[13px] lg:justify-start"
+              >
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="size-1.5 rounded-full bg-primary" aria-hidden="true" />
+                  Smart Plant Care
+                </span>
+                <span className="text-border" aria-hidden="true">|</span>
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="size-1.5 rounded-full bg-[#63B77A]" aria-hidden="true" />
+                  AI Disease Detection
+                </span>
+                <span className="text-border" aria-hidden="true">|</span>
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="size-1.5 rounded-full bg-[#123D2A] dark:bg-[#9AE6AF]" aria-hidden="true" />
+                  Live Weather Insights
+                </span>
+              </motion.div>
+            </motion.div>
+
+            {/* Right column — Interactive 3D Botanical Scene */}
+            <div className="relative flex items-center justify-center lg:col-span-6">
+              <BotanicalHero3D />
             </div>
-          </motion.div>
+          </div>
         </div>
       </section>
 
-      <div className="container mx-auto px-4 py-12">
+      <div className="container mx-auto px-4 py-10 sm:py-12">
+        {/* Quick Plant Search Bar */}
+        <section className="mb-10">
+          <form
+            onSubmit={handleSearch}
+            className="mx-auto max-w-3xl rounded-2xl border border-border bg-card/90 p-2 shadow-[0_10px_30px_rgba(18,61,42,0.06)] backdrop-blur-sm"
+          >
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <div className="relative flex-1">
+                <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
+                <Input
+                  type="text"
+                  placeholder="Search plants by name, care level, or category…"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="h-11 rounded-xl border-0 bg-transparent pl-10 text-sm shadow-none focus-visible:ring-1"
+                />
+              </div>
+              <Button type="submit" size="lg" className="h-11 rounded-xl px-7 text-sm font-semibold">
+                Search Plants
+              </Button>
+            </div>
+          </form>
+        </section>
         {/* Weather Widget */}
         <section className="mb-16">
           <div className="grid md:grid-cols-2 gap-6">

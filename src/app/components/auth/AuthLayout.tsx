@@ -1,47 +1,41 @@
-import { Leaf } from 'lucide-react';
 import type { ReactNode } from 'react';
+import { TreeBrand } from '../brand/TreeLogo';
+import heroPlant3d from '@/assets/hero-plant-3d.webp';
 
 interface AuthLayoutProps {
   children: ReactNode;
 }
 
-import treeIcon from '@/assets/tree-icon.png';
-
 /**
  * Two-panel auth layout.
  * - Desktop: left branding panel + right form panel.
  * - Mobile: single-column form only.
- * 
- * Note: uses a beautiful 3D style tree icon for the hero area.
  */
 export function AuthLayout({ children }: AuthLayoutProps) {
   return (
     <div className="flex min-h-screen bg-background">
       {/* ── Left branding panel (desktop only) ────────────────────────── */}
-      <div className="hidden lg:flex lg:w-[42%] xl:w-[45%] flex-col justify-between bg-primary p-12 relative overflow-hidden">
-        {/* Decorative rings */}
+      <div className="hidden lg:flex lg:w-[42%] xl:w-[45%] flex-col justify-between bg-[#123D2A] p-12 relative overflow-hidden">
+        {/* Decorative soft emerald glow & rings */}
         <div className="absolute inset-0 pointer-events-none">
-          <div className="absolute -top-24 -left-24 w-96 h-96 rounded-full bg-white/5" />
-          <div className="absolute top-1/3 -right-16 w-72 h-72 rounded-full bg-white/5" />
-          <div className="absolute -bottom-20 left-1/4 w-80 h-80 rounded-full bg-white/5" />
+          <div className="absolute -top-24 -left-24 w-96 h-96 rounded-full bg-[#218C52]/25 blur-3xl" />
+          <div className="absolute top-1/3 -right-16 w-72 h-72 rounded-full bg-[#63B77A]/15 blur-2xl" />
+          <div className="absolute -bottom-20 left-1/4 w-80 h-80 rounded-full bg-white/[0.04]" />
         </div>
 
         {/* Logo */}
-        <div className="relative z-10 flex items-center gap-3">
-          <div className="flex size-11 items-center justify-center rounded-full bg-white/20 backdrop-blur-sm">
-            <Leaf className="size-6 text-white" />
-          </div>
-          <span className="text-2xl font-bold text-white tracking-tight">Tree++</span>
+        <div className="relative z-10 flex items-center">
+          <TreeBrand size="lg" variant="inverted" />
         </div>
 
         {/* Hero text */}
         <div className="relative z-10 space-y-6">
-          {/* Big decorative tree icon */}
-          <div className="w-32 h-32 select-none" aria-hidden="true">
-            <img 
-              src={treeIcon} 
-              alt="Tree Icon" 
-              className="w-full h-full object-contain drop-shadow-xl animate-in fade-in zoom-in duration-700" 
+          {/* 3D botanical plant preview */}
+          <div className="w-36 h-40 select-none" aria-hidden="true">
+            <img
+              src={heroPlant3d}
+              alt=""
+              className="w-full h-full object-contain drop-shadow-[0_18px_28px_rgba(0,0,0,0.32)]"
             />
           </div>
           <h1 className="text-4xl xl:text-5xl font-bold text-white leading-tight">
@@ -74,11 +68,8 @@ export function AuthLayout({ children }: AuthLayoutProps) {
       {/* ── Right form panel ───────────────────────────────────────────── */}
       <div className="flex flex-1 flex-col items-center justify-center p-6 sm:p-10">
         {/* Mobile-only logo */}
-        <div className="mb-8 flex items-center gap-2 lg:hidden">
-          <div className="flex size-9 items-center justify-center rounded-full bg-primary">
-            <Leaf className="size-5 text-primary-foreground" />
-          </div>
-          <span className="text-xl font-bold text-foreground">Tree++</span>
+        <div className="mb-8 flex items-center lg:hidden">
+          <TreeBrand size="md" />
         </div>
 
         <div className="w-full max-w-md">{children}</div>

@@ -6,6 +6,7 @@ import { useTheme } from 'next-themes';
 import { Sheet, SheetContent, SheetTrigger } from './ui/sheet';
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
 import { UserMenu } from './auth/UserMenu';
+import { TreeBrand } from './brand/TreeLogo';
 import { useAuth } from '@/auth/useAuth';
 
 function getInitials(displayName: string, username: string): string {
@@ -44,13 +45,12 @@ export function Navbar() {
       <div className="container mx-auto px-4">
         <div className="flex h-16 items-center justify-between gap-3">
           {/* Logo */}
-          <Link to="/" className="flex shrink-0 items-center gap-2 transition-transform hover:scale-105">
-            <div className="flex size-10 items-center justify-center rounded-full bg-primary">
-              <Leaf className="size-6 text-primary-foreground" />
-            </div>
-            <span className="hidden text-lg font-semibold text-foreground sm:inline-block">
-              Tree++
-            </span>
+          <Link
+            to="/"
+            className="group flex shrink-0 items-center transition-opacity hover:opacity-90"
+            aria-label="Tree++ home"
+          >
+            <TreeBrand size="md" hideTextOnMobile />
           </Link>
 
           {/* ── Desktop navigation ─────────────────────────────────── */}

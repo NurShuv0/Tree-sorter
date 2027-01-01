@@ -1,4 +1,4 @@
-import { Leaf } from 'lucide-react';
+import { TreeLogoMark } from '../brand/TreeLogo';
 
 /**
  * Full-screen loading indicator displayed while AuthContext restores the
@@ -11,10 +11,10 @@ export function AuthLoadingScreen() {
       role="status"
       aria-label="Loading your session…"
     >
-      <div className="flex size-16 items-center justify-center rounded-full bg-primary/10 animate-pulse">
-        <Leaf className="size-8 text-primary" />
+      <div className="animate-pulse">
+        <TreeLogoMark className="size-14 rounded-2xl shadow-md" />
       </div>
-      <p className="text-sm text-muted-foreground animate-pulse">Loading…</p>
+      <p className="text-sm font-medium text-muted-foreground animate-pulse">Loading Tree++…</p>
     </div>
   );
 }
